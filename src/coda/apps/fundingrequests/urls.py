@@ -18,6 +18,7 @@ from coda.apps.fundingrequests.views.doi_preview import (
     doi_preview_reset_funding,
     doi_preview_reset_type,
 )
+from coda.apps.fundingrequests.views.facets import facet_options
 from coda.apps.fundingrequests.views.funders import (
     add_funder_linkrow,
     archive_funder,
@@ -84,6 +85,7 @@ urlpatterns = [
     path("", fundingrequest_home, name="home"),
     path("list/", fundingrequest_list, name="list"),
     path("list/region/", fundingrequest_list_region, name="list_region"),
+    path("list/facet-options/", facet_options, name="facet_options"),
     path("import/", import_fundingrequests, name="import"),
     path("import/schema/", import_schema_fragment, name="import_schema"),
     path("import/schema/download/", import_schema_download, name="import_schema_download"),
