@@ -53,7 +53,7 @@ CSV_EXPORT_FORM_CONFIG = ExportFormConfig(
 )
 
 
-@breadcrumb("Funding Request CSV Export", parent_url_name="exports:export_home")
+@breadcrumb("Funding Request CSV Export", parent_url_name="reporting:home")
 class FundingRequestCSVExportListView(
     LoginRequiredMixin,
     SimpleSearchEntityListView[FundingRequestCSVExport, FundingRequestCSVExport],
