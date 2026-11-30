@@ -2,7 +2,7 @@ from dataclasses import dataclass
 import json
 from typing import Any, Final
 
-import httpx
+import httpx2
 
 from coda.domain.issn import Issn
 from coda.domain.money import Money
@@ -39,10 +39,10 @@ DoajJournalSearchUrl: Final = "https://doaj.org/api/search/journals/issn:{issn}"
 def find_journal(issn: Issn) -> DoajListedJournal | None:
     url = DoajJournalSearchUrl.format(issn=issn)
     try:
-        response = httpx.get(url)
+        response = httpx2.get(url)
         response.raise_for_status()
         data = _try_parse(response)
-    except httpx.HTTPError:
+    except httpx2.HTTPError:
         data = None
 
     if not data:
@@ -66,10 +66,10 @@ def find_journal(issn: Issn) -> DoajListedJournal | None:
     )
 
 
-def _try_parse(response: httpx.Response) -> Any:
+def _try_parse(response: httpx2.Response) -> Any:
     try:
         data = response.json().get("results", [])
-    except (json.decoder.JSONDecodeError, httpx.TimeoutException, httpx.NetworkError):
+    except (json.decoder.JSONDecodeError, httpx2.TimeoutException, httpx2.NetworkError):
         data = None
 
     return data

@@ -10,7 +10,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field
 from typing import Any, Protocol, cast
 
-import httpx
+import httpx2
 
 from .exceptions import RORClientError
 from coda.domain.institution.links import Ror
@@ -77,7 +77,7 @@ class RORClient:
     BASE_URL = "https://api.ror.org/v2/organizations"
 
     def __init__(self, http_client: HttpGetClient | None = None) -> None:
-        self._http = http_client or httpx
+        self._http = http_client or httpx2
 
     def resolve_by_ids(self, links: Sequence[Link]) -> dict[str, RORRecord]:
         if not links:

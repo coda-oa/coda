@@ -46,7 +46,7 @@ repos:
             'django-htmx',
             'django-silk',
             'faker',
-            'httpx',
+            'httpx2',
             'psycopg',
             'opencost>=0.1.1',
             'pytest',
