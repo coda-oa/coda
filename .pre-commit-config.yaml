@@ -21,7 +21,7 @@ repos:
       - id: detect-private-key
 
   - repo: https://github.com/adamchainz/django-upgrade
-    rev: '1.30.0'
+    rev: '1.33.0'
     hooks:
       - id: django-upgrade
         args: ['--target-version', '6.0']
@@ -39,7 +39,7 @@ repos:
         args: [--strict, --ignore-missing-imports]
         additional_dependencies:
           [
-            'django<6.1',
+            'django>=6.1,<6.2',
             'django-test-migrations',
             'django-stubs[compatible-mypy]',
             'django-environ',
@@ -58,20 +58,20 @@ repos:
           ]
 
   - repo: https://github.com/astral-sh/ruff-pre-commit
-    rev: v0.17.4
+    rev: v0.17.6
     hooks:
       - id: ruff
       - id: ruff-format
 
   - repo: https://github.com/Riverside-Healthcare/djLint
-    rev: v1.36.4
+    rev: v1.54.2
     hooks:
       - id: djlint-reformat-django
         args: ['--extension=html']
       - id: djlint-django
 
   - repo: https://github.com/commitizen-tools/commitizen
-    rev: v4.13.9
+    rev: v4.20.1
     hooks:
       - id: commitizen
       - id: commitizen-branch
