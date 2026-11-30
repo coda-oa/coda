@@ -1,7 +1,7 @@
 {% load static param_replace %}
 {% partialdef title_icon %}
     {% if entity.type == "Monograph" %}
-        <a href="{% url "fundingrequests:list" %}?{% param_replace publication_type="Monograph" %}"
+        <a href="{% url "fundingrequests:list" %}?{% param_replace publication_type="monograph" %}"
            aria-label="Filter for monographs"
            data-tooltip="Filter for monographs"
            class="icon-tooltip">
@@ -15,7 +15,7 @@
             </svg>
         </a>
     {% elif entity.type == "Article" %}
-        <a href="{% url "fundingrequests:list" %}?{% param_replace publication_type="Article" %}"
+        <a href="{% url "fundingrequests:list" %}?{% param_replace publication_type="article" %}"
            aria-label="Filter for articles"
            data-tooltip="Filter for articles"
            class="icon-tooltip">
