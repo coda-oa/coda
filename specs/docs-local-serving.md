@@ -1,8 +1,8 @@
 # Serve Sphinx docs locally in the dev and prod docker environments
 
-Status: dev track implemented 2026-11-30; prod track plan only, not scheduled. Docs are
-currently published exclusively via GitHub Pages (`.github/workflows/docs.yml`); the
-production compose stack cannot serve them.
+Status: dev and prod tracks implemented 2026-11-30. Docs are still published publicly via
+GitHub Pages (`.github/workflows/docs.yml`); the production compose stack now also serves a
+build-time copy under `/docs/`.
 
 ## Problem
 
@@ -48,11 +48,12 @@ the production stack still cannot serve docs at all.
   (`commands/start-coda.sh:42`) and returns, so the autobuild would also have to be launched
   detached. A standalone helper that reuses `common.sh`'s `init_environment` avoids all of
   this and leaves the shared startup path alone.
-- **Prod never sees `docs/`.** `dockerfiles/production/django/Dockerfile:51-58` COPYs only
-  `src/`, `tests/`, `config/`, `manage.py`, `pyproject.toml`, `uv.lock`, `README.md` and runs
-  `uv sync --frozen --no-dev` (line 69) — no docs source, no sphinx.
-- **nginx has no docs route.** `dockerfiles/production/nginx/default.conf` proxies `/` to
-  django and serves only `/static/` from `static_volume`.
+- **Prod runtime image never sees `docs/`.** `dockerfiles/production/django/Dockerfile:51-58`
+  COPYs only `src/`, `tests/`, `config/`, `manage.py`, `pyproject.toml`, `uv.lock`, `README.md`
+  and runs `uv sync --frozen --no-dev` (line 69) — no docs source, no sphinx.
+- **nginx serves docs from a baked-in copy.** `dockerfiles/production/nginx/default.conf`
+  proxies `/` to django, serves `/static/` from `static_volume`, and `/docs/` from
+  `/usr/share/nginx/docs/`, which the docs stage bakes into the nginx image.
 - **Build invocation is source-dir-anchored, not cwd-sensitive.** `docs/conf.py` uses
   `templates_path = ["_templates"]` (line 22), `html_static_path = ["_static"]` (line 30),
   `html_additional_pages = {"index": "index.html"}` (line 32), and `docs/_templates/index.html`
@@ -137,7 +138,7 @@ tracks are otherwise independent.
    The outdir is inside the container on purpose: the container is root and would otherwise
    create root-owned `docs/_build/` on the host.
 
-### Prod (`compose.production.yml` stack)
+### Prod (`compose.production.yml` stack) — implemented
 
 Sphinx stays out of the runtime image; docs become a build-time static artifact served by nginx.
 
