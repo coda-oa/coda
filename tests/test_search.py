@@ -262,6 +262,12 @@ class TestScopedAlias:
             "https://doi.org/10.1234/abc",
             "http://doi.org/10.1234/abc",
             "doi.org/10.1234/abc",
+            "https://dx.doi.org/10.1234/abc",
+            "http://dx.doi.org/10.1234/abc",
+            "https://www.doi.org/10.1234/abc",
+            "https://hdl.handle.net/10.1234/abc",
+            "doi:10.1234/abc",
+            "https://onlinelibrary.wiley.com/doi/full/10.1234/abc",
             "10.1234/abc/",
         ],
     )
@@ -332,13 +338,35 @@ class TestIdentifierDetection:
         q = build_search_filter("10.1234/abc", "title", field_aliases=aliases)
         assert q == Q(publication__links__value__icontains="10.1234/abc") & extra
 
-    def test_doi_resolver_url_is_detected_and_canonicalised(self) -> None:
+    @pytest.mark.parametrize(
+        "value",
+        [
+            "https://doi.org/10.1234/abc",
+            "https://dx.doi.org/10.1234/abc",
+            "http://dx.doi.org/10.1234/abc",
+            "https://www.doi.org/10.1234/abc",
+            "https://hdl.handle.net/10.1234/abc",
+        ],
+    )
+    def test_doi_resolver_url_is_detected_and_canonicalised(self, value: str) -> None:
         extra = Q(publication__links__type__name="DOI")
         aliases: SearchFieldAliases = {
             "doi": ScopedAlias("publication__links__value", extra, detect=parse_doi)
         }
-        q = build_search_filter("https://doi.org/10.1234/abc", "title", field_aliases=aliases)
+        q = build_search_filter(value, "title", field_aliases=aliases)
         assert q == Q(publication__links__value__icontains="10.1234/abc") & extra
+
+    def test_short_doi_stays_generic(self) -> None:
+        """ShortDOIs cannot be resolved to the stored long DOI offline, so detection skips them."""
+        aliases: SearchFieldAliases = {
+            "doi": ScopedAlias(
+                "publication__links__value",
+                Q(publication__links__type__name="DOI"),
+                detect=parse_doi,
+            )
+        }
+        q = build_search_filter("https://doi.org/10/abcde", "title", field_aliases=aliases)
+        assert q == Q(title__icontains="https://doi.org/10/abcde")
 
     def test_bare_eissn_is_scoped_to_eissn_alias(self) -> None:
         aliases: SearchFieldAliases = {
