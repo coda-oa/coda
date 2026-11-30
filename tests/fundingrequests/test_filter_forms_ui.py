@@ -1,11 +1,14 @@
 from datetime import date
+from urllib.parse import parse_qs, urlparse
 
 import pytest
+from django.urls import reverse
 from playwright.sync_api import Page, expect
 from pytest_django.live_server_helper import LiveServer
 
 from coda.apps.fundingrequests import repository
 from coda.apps.fundingrequests.models import FundingRequest as FundingRequestModel
+from coda.apps.fundingrequests.views.listview import FundingRequestListView
 from coda.contexts.fundingrequest.services.labels import label_attach, label_create
 from coda.domain.color import Color
 from coda.domain.contract import PublisherId
@@ -494,3 +497,31 @@ def test__date_range_fields__each_label_groups_its_input(
         control = row.locator('input[type="date"]')
         expect(control).to_have_count(1)
         expect(control).to_have_attribute("name", name)
+
+
+@pytest.mark.ui_test
+@pytest.mark.django_db(transaction=True)
+def test__pagination__does_not_duplicate_query_params(
+    link_types: None, coda_page: Page, live_server: LiveServer
+) -> None:
+    """Page links keep one copy of each filter value; the pager must not inherit the forms."""
+    for index in range(FundingRequestListView.paginate_by + 1):
+        modelfactory.fundingrequest(title=f"E2E paging {index:02d}")
+
+    list_page = FundingRequestListPage(coda_page, live_server.url)
+    list_page.navigate()
+    list_page.sort_by("alphabetical")
+
+    page_two_link = coda_page.locator('#entity-list-region .pagination a[href*="page=2"]').first
+    with coda_page.expect_request(
+        lambda request: (
+            request.headers.get("hx-request") == "true"
+            and urlparse(request.url).path == reverse("fundingrequests:list")
+        )
+    ) as request_info:
+        page_two_link.click()
+    coda_page.wait_for_function(filter_ui_selectors.HTMX_IDLE_EXPRESSION)
+
+    query = parse_qs(urlparse(request_info.value.url).query)
+    assert query["sort_by"] == ["alphabetical"]
+    assert query["page"] == ["2"]
