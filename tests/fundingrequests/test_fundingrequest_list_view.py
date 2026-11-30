@@ -1,5 +1,6 @@
 from datetime import date
 from typing import Any, cast
+from urllib.parse import parse_qs, urlparse
 
 import pytest
 from django.template.response import TemplateResponse
@@ -7,11 +8,14 @@ from django.test import Client
 from django.test.html import Element, parse_html
 from django.urls import reverse
 
+from coda.apps.fundingrequests import repository
 from coda.apps.fundingrequests.models import FundingRequest as FundingRequestModel
 from coda.contexts.fundingrequest.services.labels import label_attach, label_create
 from coda.domain.color import Color
+from coda.domain.contract import PublisherId
+from coda.domain.fundingrequest import FundingRequest
 from coda.domain.fundingrequest.review import ReviewResult
-from tests import modelfactory
+from tests import domainfactory, modelfactory
 from tests.filterdom import (
     checked_radio_values,
     clear_all_text,
@@ -64,6 +68,15 @@ def pill_state(dom: Element, name: str) -> str:
     raise AssertionError(f"label pill {name!r} has no state class")
 
 
+def filter_link_href(dom: Element, aria_label: str) -> str:
+    for element in walk(dom):
+        if element.name == "a":
+            attrs = dict(element.attributes)
+            if attrs.get("aria-label") == aria_label:
+                return str(attrs.get("href") or "")
+    raise AssertionError(f"no filter link labelled {aria_label!r} in page")
+
+
 @pytest.mark.django_db
 @pytest.mark.usefixtures("logged_in")
 def test__label_pill__link_points_at_filtered_list(client: Client) -> None:
@@ -77,6 +90,37 @@ def test__label_pill__link_points_at_filtered_list(client: Client) -> None:
     for pill in pills:
         href = dict(pill.attributes).get("href") or ""
         assert href.startswith(reverse("fundingrequests:list"))
+
+
+@pytest.mark.django_db
+@pytest.mark.usefixtures("logged_in", "link_types")
+def test__publication_type_filter_links__narrow_to_that_type(client: Client) -> None:
+    """Row type links carry the canonical filter values, so they actually narrow."""
+    article = modelfactory.fundingrequest(title="Article link target")
+    monograph_request_id = repository.create(
+        FundingRequest.new(
+            domainfactory.monograph(publisher=PublisherId(modelfactory.publisher().pk)),
+            domainfactory.payment(),
+        )
+    )
+    monograph = FundingRequestModel.objects.get(pk=monograph_request_id)
+
+    dom = parse_html(goto_list_page(client).content.decode())
+    article_href = filter_link_href(dom, "Filter for articles")
+    monograph_href = filter_link_href(dom, "Filter for monographs")
+
+    assert parse_qs(urlparse(article_href).query)["publication_type"] == ["article"]
+    assert parse_qs(urlparse(monograph_href).query)["publication_type"] == ["monograph"]
+
+    article_page = cast(TemplateResponse, client.get(article_href))
+    assert {item.type for item in article_page.context["entities"]} == {"Article"}
+    assert "Article link target" in article_page.content.decode()
+    assert monograph.publication.title not in article_page.content.decode()
+
+    monograph_page = cast(TemplateResponse, client.get(monograph_href))
+    assert {item.type for item in monograph_page.context["entities"]} == {"Monograph"}
+    assert monograph.publication.title in monograph_page.content.decode()
+    assert article.publication.title not in monograph_page.content.decode()
 
 
 @pytest.mark.django_db
