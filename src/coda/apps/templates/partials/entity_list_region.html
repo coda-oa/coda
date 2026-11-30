@@ -6,11 +6,14 @@ hx-select is disinherited: elements inside the region that swap their own respon
 (e.g. the per-row confirm-modals) would otherwise have the region filtered out of
 their fragment and swap nothing. They set hx-push-url="false" themselves; the
 pager keeps inheriting hx-push-url="true" so page changes update the address bar.
+hx-include is disinherited for the same reason: the wrapping filter list includes
+the filter forms on every request, and inheriting that here would append each
+form value to the pager's own query string (duplicating sort_by, search_term, ...).
 {% endcomment %}
 <div id="entity-list-region"
      hx-target="#entity-list-region"
      hx-select="#entity-list-region"
-     hx-disinherit="hx-select"
+     hx-disinherit="hx-select hx-include"
      hx-swap="outerHTML"
      hx-push-url="true">
     {% include "partials/pagination_nav.html" %}

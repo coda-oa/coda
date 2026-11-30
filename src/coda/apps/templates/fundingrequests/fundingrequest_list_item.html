@@ -63,7 +63,7 @@
         </p>
         <p class="flex mb-0_5 mt-2">
             {% if entity.type == "Monograph" %}
-                <a href="{{ list_url }}?{% param_replace publication_type="Monograph" %}"
+                <a href="{{ list_url }}?{% param_replace publication_type="monograph" %}"
                    aria-label="Filter for monographs"
                    data-tooltip="Filter for monographs"
                    class="icon-tooltip">
@@ -78,7 +78,7 @@
                     </svg>
                 </a>
             {% elif entity.type == "Article" %}
-                <a href="{{ list_url }}?{% param_replace publication_type="Article" %}"
+                <a href="{{ list_url }}?{% param_replace publication_type="article" %}"
                    aria-label="Filter for articles"
                    data-tooltip="Filter for articles"
                    class="icon-tooltip">
