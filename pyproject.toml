@@ -27,10 +27,10 @@ license = { text = "GPL-3.0-or-later" }
 
 [project.optional-dependencies]
 docs = [
-  "sphinx>=8.0.2",
-  "myst-parser>=4.0.0",
-  "pydata-sphinx-theme>=0.15.4",
-  "sphinx-autobuild>=2024.4.16",
+  "sphinx>=9.2.0",
+  "myst-parser>=5.2.0",
+  "pydata-sphinx-theme>=0.24.0",
+  "sphinx-autobuild>=2025.8.25",
   "sphinx-copybutton>=0.5.2",
 ]
 [build-system]
