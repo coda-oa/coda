@@ -190,11 +190,12 @@ class Doi:
 
     @property
     def prefix(self) -> str:
-        return self._doi.split("/")[0]
+        return self._doi.partition("/")[0]
 
     @property
     def suffix(self) -> str:
-        return self._doi.split("/")[1]
+        """Everything after the first slash; the suffix itself may contain slashes."""
+        return self._doi.partition("/")[2]
 
     def value(self) -> str:
         return self._doi

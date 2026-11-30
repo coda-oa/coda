@@ -11,6 +11,15 @@ def test_can_create_doi() -> None:
     assert sut.suffix == "foobar"
 
 
+def test__doi_with_slashes_in_suffix__splits_at_first_slash_only() -> None:
+    sut = Doi("10.1234/0000/9485")
+
+    assert sut.prefix == "10.1234"
+    assert sut.suffix == "0000/9485"
+    assert sut.value() == "10.1234/0000/9485"
+    assert sut.url() == "https://doi.org/10.1234/0000/9485"
+
+
 def test__dois_with_leading_or_trailing_whitespace__get_trimmed() -> None:
     sut = Doi(" 10.1234/foobar ")
 
