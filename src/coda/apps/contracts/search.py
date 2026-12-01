@@ -26,4 +26,5 @@ CONTRACT_SEARCH_FIELD_ALIASES: SearchFieldAliases = {
     "esac": ScopedAlias("links__value", Q(), term_query=_link_term_query("ESAC")),
     "oai": ScopedAlias("links__value", Q(), term_query=_link_term_query("OAI")),
     "ezb": ScopedAlias("links__value", Q(), term_query=_link_term_query("EZB")),
+    "opencostid": ScopedAlias("links__value", Q(), term_query=_link_term_query("opencostid")),
 }

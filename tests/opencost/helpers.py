@@ -166,6 +166,7 @@ def create_contract_with_identifiers(
     start_date: date = date(2024, 1, 1),
     end_date: date = date(2024, 12, 31),
     esac: str | None = None,
+    opencostid: str | None = None,
     oai: str | None = None,
     ezb: str | None = None,
     local: str | None = None,
@@ -179,6 +180,10 @@ def create_contract_with_identifiers(
     if esac:
         esac_type, _ = ContractLinkType.objects.get_or_create(name="ESAC")
         ContractLink.objects.create(contract=contract, type=esac_type, value=esac)
+
+    if opencostid:
+        opencostid_type, _ = ContractLinkType.objects.get_or_create(name="opencostid")
+        ContractLink.objects.create(contract=contract, type=opencostid_type, value=opencostid)
 
     if oai:
         oai_type, _ = ContractLinkType.objects.get_or_create(name="OAI")

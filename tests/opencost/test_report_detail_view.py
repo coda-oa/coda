@@ -102,6 +102,20 @@ def test__exported_contract_row__detail_page_shows_xml_normalized_values(client:
 
 @pytest.mark.django_db
 @pytest.mark.usefixtures("logged_in")
+def test__opencostid_contract_row__detail_page_marks_the_identifier_scheme(client: Client) -> None:
+    contract = create_contract_with_identifiers(name="Registry Contract", opencostid="opencost-1")
+    create_contract_with_invoice(contract, invoice_number="INV-OPENCOST")
+
+    report = create_opencost_report()
+
+    content = _detail(client, report.id)
+
+    assert "Contract ID" in content
+    assert "opencost-1 (opencostid)" in content
+
+
+@pytest.mark.django_db
+@pytest.mark.usefixtures("logged_in")
 def test__degraded_publication__detail_page__links_the_issues_panel_and_names_the_contract(
     client: Client,
 ) -> None:

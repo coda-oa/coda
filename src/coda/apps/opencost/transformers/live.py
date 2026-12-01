@@ -34,9 +34,9 @@ from coda.apps.opencost.models import (
     OpenCostReportPublication,
 )
 from coda.apps.opencost.transformers.contract import (
-    NO_ESAC_MESSAGE,
     NO_INSTITUTION_MESSAGE,
     NO_PARTICIPATION_MESSAGE,
+    NO_PRIMARY_IDENTIFIER_MESSAGE,
     UNKNOWN_ESAC,
     get_contract_primary_identifier,
     get_contract_secondary_identifiers,
@@ -296,20 +296,21 @@ def _contract_element(
 
     report_item.absorb(invoice_issues)
 
-    primary_identifier_value = get_contract_primary_identifier(contract)
-    if not primary_identifier_value:
-        # ESAC is mandatory in the schema, so the contract is exported
-        # with the placeholder value instead of a real identifier.
-        report_item.issue(NO_ESAC_MESSAGE, level="warning")
+    primary_identifier = get_contract_primary_identifier(contract)
+    if primary_identifier is None:
+        # A primary identifier is mandatory in the schema, so the contract is
+        # exported with the ESAC placeholder instead of a real identifier.
+        report_item.issue(NO_PRIMARY_IDENTIFIER_MESSAGE, level="warning")
+        primary_identifier = ContractPrimaryIdentifier(
+            value=UNKNOWN_ESAC,
+            type=ContractPrimaryIdentifierType.ESAC,
+        )
 
     return ContractType(
         contract_name=contract.name,
         institution=institution,
         participation=participation,
-        primary_identifier=ContractPrimaryIdentifier(
-            value=primary_identifier_value or UNKNOWN_ESAC,
-            type=ContractPrimaryIdentifierType.ESAC,
-        ),
+        primary_identifier=primary_identifier,
         secondary_identifiers=get_contract_secondary_identifiers(
             secondary_identifiers_from_links(contract)
         ),
@@ -420,9 +421,9 @@ def _publication_element(
         invoice_issues, invoice_rows, positions, live_invoices, invoice_outcomes
     )
 
-    linked_contract = _part_of_contract(publication, group_ids)
+    part_of_contract_element = _part_of_contract(publication, group_ids)
 
-    if not invoice_elements and linked_contract is None:
+    if not invoice_elements and part_of_contract_element is None:
         # XSD requires at least one of invoice or part_of_contract.
         # Without cost data we cannot produce a valid record.
         report_item.issue(entity_exclusion([issue.message for issue in invoice_issues]))
@@ -447,7 +448,7 @@ def _publication_element(
         publication_type=get_publication_type(get_publication_type_name(publication)),
         external_costsplitting=get_external_costsplitting(publication),
         cost_data=PublicationCostDataType(
-            invoice=invoice_elements or None, part_of_contract=linked_contract
+            invoice=invoice_elements or None, part_of_contract=part_of_contract_element
         ),
     )
 
