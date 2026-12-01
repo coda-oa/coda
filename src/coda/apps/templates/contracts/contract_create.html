@@ -4,45 +4,40 @@
     <form action="{{ url }}" method="post">
         {% csrf_token %}
         <article>
-            <h2>Base information</h2>
+            <header>
+                <h2 class="my-0">Contract information</h2>
+            </header>
             {{ contract_form }}
-            <article>
-                <header>
-                    <h3 class="my-0">Publication Billing Types</h3>
-                </header>
+            <blockquote class="my-0">
                 <p>
                     <strong>Individually</strong>: Publications appear as individual positions on invoices.
                 </p>
                 <p class="mb-0">
                     <strong>Consolidated</strong>: The entire contract will be invoiced as a whole instead of individual publications.
                 </p>
-            </article>
-            <article>
-                <header>
-                    <h3>Contract Identifiers</h3>
-                </header>
-                <table>
-                    <thead>
-                        <tr>
-                            <th>Identifier Type</th>
-                            <th>Value</th>
-                            <th>
-                                <button type="button"
-                                        hx-post="{% url 'contracts:partial_add_linkrow' %}"
-                                        hx-target="#contract-linktable"
-                                        hx-swap="beforeend">Add</button>
-                            </th>
-                        </tr>
-                    </thead>
-                    <tbody id="contract-linktable">
-                        {% for link_data in links %}
-                            {% with link=link_data.link errors=link_data.errors %}
-                                {% include "partials/linkrow.html" %}
-                            {% endwith %}
-                        {% endfor %}
-                    </tbody>
-                </table>
-            </article>
+            </blockquote>
+            <h3>Contract Identifiers</h3>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Identifier Type</th>
+                        <th>Value</th>
+                        <th>
+                            <button type="button"
+                                    hx-post="{% url 'contracts:partial_add_linkrow' %}"
+                                    hx-target="#contract-linktable"
+                                    hx-swap="beforeend">Add</button>
+                        </th>
+                    </tr>
+                </thead>
+                <tbody id="contract-linktable">
+                    {% for link_data in links %}
+                        {% with link=link_data.link errors=link_data.errors %}
+                            {% include "partials/linkrow.html" %}
+                        {% endwith %}
+                    {% endfor %}
+                </tbody>
+            </table>
         </article>
         {% include "contracts/contract_search_add_entity.html" with entity_title="Publishers" formset=publisher_formset url="contracts:search_publisher" %}
         {% include "contracts/contract_search_add_entity.html" with entity_title="Journals" formset=journal_formset url="contracts:search_journal" %}
