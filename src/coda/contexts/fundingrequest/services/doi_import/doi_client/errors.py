@@ -1,4 +1,4 @@
-import httpx
+import httpx2
 from coda.domain.errors import DomainError
 from coda.domain.publication.links import Doi
 
@@ -26,11 +26,11 @@ class DOIFetchError(DomainError):
 
 def map_to_doi_error(err: Exception, doi: Doi) -> DOINotFoundError | DOIFetchError:
     match err:
-        case httpx.TimeoutException():
+        case httpx2.TimeoutException():
             return DOIFetchError(doi, "Request timeout")
-        case httpx.ConnectError():
+        case httpx2.ConnectError():
             return DOIFetchError(doi, "Network connection failed")
-        case httpx.HTTPStatusError() as e:
+        case httpx2.HTTPStatusError() as e:
             if e.response.status_code == 404:
                 return DOINotFoundError(doi)
             status = e.response.status_code
@@ -40,7 +40,7 @@ def map_to_doi_error(err: Exception, doi: Doi) -> DOINotFoundError | DOIFetchErr
                 return DOIFetchError(doi, f"Server error ({status})")
             else:
                 return DOIFetchError(doi, f"HTTP error ({status})")
-        case httpx.HTTPError() as e:
+        case httpx2.HTTPError() as e:
             return DOIFetchError(doi, f"Network error: {type(e).__name__}")
         case _:
             return DOIFetchError(doi, "Invalid JSON response from API")

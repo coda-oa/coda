@@ -7,7 +7,7 @@ Non-parametrized rounds test fake-internal behavior only.
 
 from typing import Any
 
-import httpx
+import httpx2
 import pytest
 
 from coda.contexts.fundingrequest.services.funder_resolution.ror_client import (
@@ -36,13 +36,13 @@ class FakeHttpGet:
         self.last_params: dict[str, Any] | None = None
 
     def get(self, url: str, *, params: Any, timeout: int, follow_redirects: bool) -> Any:
-        from httpx import Request
+        from httpx2 import Request
 
         self.last_url = url
         self.last_params = params
-        response = httpx.Response(self._status, json=self._json_data, request=Request("GET", url))
+        response = httpx2.Response(self._status, json=self._json_data, request=Request("GET", url))
         if self._status >= 400:
-            from httpx import HTTPStatusError
+            from httpx2 import HTTPStatusError
 
             raise HTTPStatusError(
                 f"HTTP error {self._status}",
@@ -60,12 +60,12 @@ class PaginatedFakeHttpGet:
         self.calls: list[dict[str, Any]] = []
 
     def get(self, url: str, *, params: Any, timeout: int, follow_redirects: bool) -> Any:
-        from httpx import Request
+        from httpx2 import Request
 
         self.calls.append({"url": url, "params": params})
         page = params.get("page", 1) if params else 1
         data = self._pages.get(page, {"number_of_results": 0, "items": []})
-        response = httpx.Response(200, json=data, request=Request("GET", url))
+        response = httpx2.Response(200, json=data, request=Request("GET", url))
         return response
 
 
@@ -404,7 +404,7 @@ def test__ror_client__network_timeout__raises_ror_client_error() -> None:
 
     class TimeoutHttpGet:
         def get(self, url: str, *, params: Any, timeout: int, follow_redirects: bool) -> Any:
-            raise httpx.TimeoutException("Connection timed out", request=None)
+            raise httpx2.TimeoutException("Connection timed out", request=None)
 
     sut = RORClient(http_client=TimeoutHttpGet())
     with pytest.raises(RORClientError, match="ROR API request failed"):

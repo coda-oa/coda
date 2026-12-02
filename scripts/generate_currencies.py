@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import TypeAlias, TypeGuard
 from xml.etree import ElementTree as et
 
-import httpx
+import httpx2
 
 iso_currencies = "https://www.six-group.com/dam/download/financial-information/data-center/iso-currrency/lists/list-one.xml"
 output_file = "src/coda/money/_currency.py"
@@ -57,7 +57,7 @@ enum_methods = """
 """
 
 
-response = httpx.get(iso_currencies).raise_for_status()
+response = httpx2.get(iso_currencies).raise_for_status()
 
 root = et.fromstring(response.content)
 entries = root.findall(".//CcyNtry")

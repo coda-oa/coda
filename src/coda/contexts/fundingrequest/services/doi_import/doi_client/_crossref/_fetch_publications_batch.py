@@ -9,7 +9,7 @@ import logging
 from collections.abc import Sequence
 from typing import Any, Protocol
 
-import httpx
+import httpx2
 
 from coda.contexts.fundingrequest.dto.external_metadata import ExternalPublicationMetadata
 from coda.contexts.fundingrequest.services.doi_import.doi_client.errors import (
@@ -24,11 +24,11 @@ logger = logging.getLogger(__name__)
 
 
 class HttpGetClient(Protocol):
-    """Something with a .get() method compatible with httpx.
+    """Something with a .get() method compatible with httpx2.
 
     The return value is loosely typed because the function only calls
     .raise_for_status().json() on it — any object satisfying that
-    interface works (httpx.Response in production, custom fakes in tests).
+    interface works (httpx2.Response in production, custom fakes in tests).
     """
 
     def get(self, url: str, *, params: Any, timeout: int, follow_redirects: bool) -> Any: ...
@@ -56,7 +56,7 @@ def fetch_publications_batch(
     if not dois:
         return {}
 
-    client: Any = http_client or httpx
+    client: Any = http_client or httpx2
 
     filter_value = ",".join(f"doi:{doi}" for doi in dois)
     params: dict[str, str | int] = {

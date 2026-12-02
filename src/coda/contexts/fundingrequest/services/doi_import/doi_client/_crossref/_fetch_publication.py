@@ -1,7 +1,7 @@
 import datetime
 from typing import Any
 
-import httpx
+import httpx2
 
 from coda.contexts.fundingrequest.dto.external_metadata import (
     ExternalAuthor,
@@ -26,7 +26,7 @@ def fetch_publication(doi: Doi, timeout: int = 10) -> ExternalPublicationMetadat
     url = f"{CROSSREF_API_BASE}{doi}"
 
     try:
-        response = httpx.get(url, timeout=timeout, follow_redirects=True).raise_for_status()
+        response = httpx2.get(url, timeout=timeout, follow_redirects=True).raise_for_status()
         data = response.json()
 
         return _parse_crossref_response(data)
