@@ -28,7 +28,7 @@ def doaj_journal_dict() -> dict[str, str | int]:
 
 
 def doaj_url() -> str:
-    return f'<a href="{doaj_journal().doaj_url}">{doaj_journal().doaj_url}</a>'
+    return doaj_journal().doaj_url
 
 
 @dataclass

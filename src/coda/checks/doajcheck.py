@@ -44,13 +44,10 @@ class DoajCheck:
         if journal is None:
             return CheckFailed("Journal not listed in DOAJ")
 
-        return CheckSuccessful(message=self._format_doaj_url(journal), data=self._to_dict(journal))
+        return CheckSuccessful(message=journal.doaj_url, data=self._to_dict(journal))
 
     def _to_dict(self, doaj_journal: doaj.DoajListedJournal) -> dict[str, str | int]:
         return {"APC": self._format_apc_price(doaj_journal)}
-
-    def _format_doaj_url(self, doaj_journal: doaj.DoajListedJournal) -> str:
-        return f'<a href="{doaj_journal.doaj_url}">{doaj_journal.doaj_url}</a>'
 
     def _format_apc_price(self, doaj_journal: doaj.DoajListedJournal) -> str:
         apc = doaj_journal.apc
