@@ -1,6 +1,7 @@
 import re
 from collections.abc import Callable
 from typing import Any, NamedTuple, Protocol, cast
+from urllib.parse import unquote
 
 import pydantic
 
@@ -141,21 +142,44 @@ class InvalidDoi(DomainError):
         super().__init__("Invalid DOI format", *args)
 
 
-def normalize_doi(value: str) -> str:
-    """Canonical stored form of a DOI: trimmed, lowercased, without scheme/host or trailing slash.
+_DOI_SCHEME = re.compile(r"^https?:?/*")
+_DOI_URL_HOST = re.compile(r"^(?:[a-z0-9-]+\.)+[a-z]{2,}/")
+_DOI_RESOLVER_HOSTS = frozenset({"doi.org", "dx.doi.org", "www.doi.org", "hdl.handle.net"})
+_DOI_PREFIX = re.compile(r"^(?:urn:doi:|doi:\s*)")
+_PUBLISHER_DOI_PATH = re.compile(
+    r"/(?:doi/(?:(?:full|fullhtml|abs|pdf|epdf)/)?|(?:article|chapter|book)/)"
+)
+_PUBLISHER_TRAILING_VIEW = re.compile(r"/(?:html|pdf|meta|full|abs)$")
 
-    Accepts bare DOIs and resolver URLs such as ``https://doi.org/10.1234/abc``.
-    Search normalizes user input with this so pasted URLs match the stored form.
+
+def normalize_doi(value: str) -> str:
+    """Canonical stored form of a DOI: trimmed, lowercased, without scheme/prefix or trailing slash.
+
+    Accepts bare DOIs and common wrappers: ``doi.org``/``dx.doi.org``/``www.doi.org``
+    resolver URLs, ``hdl.handle.net`` Handle URLs, ``doi:``/``urn:doi:`` prefixes,
+    publisher pages with DOI paths (Wiley, ACM, Atypon), and broken slash variants.
+    Percent escapes in a wrapper are decoded. A publisher format segment after the
+    DOI (``/html``, ``/pdf``, ``/meta``, ``/full``, ``/abs``) is removed, so a DOI
+    whose own suffix ends in one of those segments cannot be read from such a URL.
     """
-    return (
-        NonEmptyStr(value)
-        .strip()
-        .lower()
-        .removeprefix("https://")
-        .removeprefix("http://")
-        .removeprefix("doi.org/")
-        .removesuffix("/")
-    )
+    doi = NonEmptyStr(value).strip().lower().removeprefix("//")
+    wrapped = not doi.startswith("10.")
+    doi = _DOI_SCHEME.sub("", doi)
+
+    if _DOI_URL_HOST.match(doi):
+        doi = re.split(r"[?#]", doi, maxsplit=1)[0]
+        host, _, path = doi.partition("/")
+        if host in _DOI_RESOLVER_HOSTS:
+            doi = path.lstrip("/")
+        else:
+            publisher_path = _PUBLISHER_DOI_PATH.search(doi)
+            if publisher_path and doi[publisher_path.end() :].startswith("10."):
+                doi = _PUBLISHER_TRAILING_VIEW.sub("", doi[publisher_path.end() :])
+
+    doi = _DOI_PREFIX.sub("", doi)
+    if wrapped:
+        doi = unquote(doi)
+    return doi.removesuffix("/")
 
 
 class Doi:
@@ -190,17 +214,22 @@ class Doi:
 
     @property
     def prefix(self) -> str:
-        return self._doi.split("/")[0]
+        return self._doi.partition("/")[0]
 
     @property
     def suffix(self) -> str:
-        return self._doi.split("/")[1]
+        """Everything after the first slash; the suffix itself may contain slashes."""
+        return self._doi.partition("/")[2]
 
     def value(self) -> str:
         return self._doi
 
     def url(self) -> str:
-        return f"https://doi.org/{self}"
+        prefix, _, suffix = self._doi.partition("/")
+        # The Handbook asks for dot segments to be escaped so URL normalisation
+        # cannot collapse them before the resolver sees the suffix.
+        suffix = re.sub(r"/(\.\.?)(/|$)", r"/\1%2F", suffix)
+        return f"https://doi.org/{prefix}/{suffix}"
 
     def __str__(self) -> str:
         return self._doi

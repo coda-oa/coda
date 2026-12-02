@@ -417,6 +417,8 @@ def test__searching_with_doi_prefix__matches_only_doi_typed_links(client: Client
         "doi:10.1234/5678",
         "doi:https://doi.org/10.1234/5678",
         "doi:http://doi.org/10.1234/5678",
+        "doi:https://dx.doi.org/10.1234/5678",
+        "doi:https://www.doi.org/10.1234/5678",
         "doi:10.1234/5678/",
     ],
 )
@@ -444,10 +446,22 @@ def test__searching_with_whitespace_only_doi_value__matches_nothing(client: Clie
 
 @pytest.mark.django_db
 @pytest.mark.usefixtures("logged_in")
-def test__searching_with_unprefixed_doi__matches_doi_links(client: Client) -> None:
+@pytest.mark.parametrize(
+    "search_term",
+    [
+        "10.1234/5678",
+        "https://dx.doi.org/10.1234/5678",
+        "https://www.doi.org/10.1234/5678",
+        "https://hdl.handle.net/10.1234/5678",
+        "https://onlinelibrary.wiley.com/doi/full/10.1234/5678",
+    ],
+)
+def test__searching_with_unprefixed_doi__matches_doi_links(
+    client: Client, search_term: str
+) -> None:
     requests = {modelfactory.fundingrequest(), modelfactory.fundingrequest()}
 
-    response = search_fundingrequests(client, {"search_term": "10.1234/5678"})
+    response = search_fundingrequests(client, {"search_term": search_term})
 
     assert_contains(response.context, requests)
 
