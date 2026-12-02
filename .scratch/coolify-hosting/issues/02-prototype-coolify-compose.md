@@ -22,7 +22,9 @@ Deploy, then `docker exec` the containers and record `printenv` for the magic va
 
 ## Artifact
 
-Throwaway prototype branch: [`prototype/coolify-hosting`](https://github.com/coda-oa/coda/tree/prototype/coolify-hosting) at commit `bb456c92`. It contains only the prototype files; the local map and tickets stay out of the branch. The backup service maps `s3.coda-coolify.orb.local` to `host-gateway` so restic reaches Traefik from inside the OrbStack Docker bridge.
+Throwaway prototype branch: [`prototype/coolify-hosting`](https://github.com/coda-oa/coda/tree/prototype/coolify-hosting). The deployable prototype commit is `bb456c92`; tracker docs follow on the same branch. The backup service maps `s3.coda-coolify.orb.local` to `host-gateway` so restic reaches Traefik from inside the OrbStack Docker bridge.
+
+**Artifact pointer:** the deployable prototype files (`compose.coolify.yml`, `nginx/`, `backup/`) are unchanged since `bb456c92`. Later commits on this branch only add `.scratch/coolify-hosting/` tracker docs. Cite `bb456c92` for deployment, not the tracker head.
 
 **Environment-specific:** that `extra_hosts` mapping is only for the OrbStack prototype. Ticket 09 must not copy it into the production spec; a real deployment uses an external S3 endpoint.
 
