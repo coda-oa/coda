@@ -33,6 +33,13 @@ Build contexts assume the compose file stays at this path. The final spec moves 
 3. Add an `https://` domain to the **nginx** service, internal port `80`.
 4. Set `RESTIC_REPOSITORY`, `RESTIC_PASSWORD`, and S3 `AWS_*` credentials. Keep the restic password outside git.
 5. Deploy. Record the exact Coolify version.
+6. Initialize the restic repository once, after the `backup` container is running:
+
+   ```sh
+   docker exec <backup-container> restic init
+   ```
+
+   `restic backup` does not initialize the repository; without this, the backup task fails. Save `RESTIC_PASSWORD`; it is required for every restore.
 
 ## Record on the ticket
 
