@@ -1,0 +1,99 @@
+# PROTOTYPE — throwaway Coolify deployment for CODA.
+# Deploy from this repo with compose path:
+#   .scratch/coolify-hosting/prototype/compose.coolify.yml
+# The final spec moves this to compose.coolify.yml at the repo root and
+# adjusts build contexts. Do not merge as-is.
+
+volumes:
+  postgres_data: {}
+  static_volume: {}
+  media_volume: {}
+  restic_cache: {}
+
+services:
+  django:
+    restart: unless-stopped
+    depends_on:
+      - postgres
+    build:
+      context: ../../..
+      dockerfile: dockerfiles/production/django/Dockerfile
+      args:
+        GIT_COMMIT: ${SOURCE_COMMIT:-unknown}
+        GIT_BRANCH: ${SOURCE_BRANCH:-unknown}
+        GIT_TAG: ${SOURCE_TAG:-unknown}
+        GIT_REPO: ${SOURCE_REPO:-coda-oa/coda}
+        GIT_SHA: ${SOURCE_COMMIT:-unknown}
+    expose:
+      - 8000
+    volumes:
+      - static_volume:/app/staticfiles:rw
+      - media_volume:/app/src/coda/apps/media:rw
+    environment:
+      DJANGO_SETTINGS_MODULE: config.settings.production
+      # Coolify generates both values from the resource's stored variables.
+      DJANGO_SECRET_KEY: ${SERVICE_REALBASE64_64_DJANGO}
+      # Attach the public domain to the nginx service in Coolify. These
+      # references generate the host/origin pair and the proxy route.
+      DJANGO_ALLOWED_HOSTS: ${SERVICE_FQDN_NGINX},localhost,127.0.0.1
+      DJANGO_CSRF_TRUSTED_ORIGINS: ${SERVICE_URL_NGINX}
+      DJANGO_SECURE_SSL_REDIRECT: ${DJANGO_SECURE_SSL_REDIRECT:-true}
+      POSTGRES_USER: ${POSTGRES_USER:-django}
+      POSTGRES_PASSWORD: ${SERVICE_PASSWORD_64_POSTGRES}
+      POSTGRES_DB: ${POSTGRES_DB:-coda}
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: "5432"
+      WEB_CONCURRENCY: ${WEB_CONCURRENCY:-4}
+      CODA_DEMO_MODE: ${CODA_DEMO_MODE:-False}
+      CODA_UPDATE_CHECK: ${CODA_UPDATE_CHECK:-True}
+    command: /start
+
+  postgres:
+    restart: unless-stopped
+    image: postgres:${POSTGRES_VERSION:-17-alpine}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-coda}
+      POSTGRES_USER: ${POSTGRES_USER:-django}
+      POSTGRES_PASSWORD: ${SERVICE_PASSWORD_64_POSTGRES}
+      POSTGRES_HOST_AUTH_METHOD: scram-sha-256
+      POSTGRES_INITDB_ARGS: --auth-host=scram-sha-256
+
+  nginx:
+    restart: unless-stopped
+    depends_on:
+      - django
+    build:
+      context: ./nginx
+      dockerfile: Dockerfile
+    expose:
+      - 80
+    volumes:
+      - static_volume:/usr/share/nginx/static/:ro
+      - media_volume:/usr/share/nginx/media/:ro
+
+  backup:
+    restart: unless-stopped
+    depends_on:
+      - postgres
+    build:
+      context: ./backup
+      dockerfile: Dockerfile
+      args:
+        POSTGRES_VERSION: ${POSTGRES_VERSION:-17-alpine}
+    command: ["sleep", "infinity"]
+    volumes:
+      - restic_cache:/cache
+    environment:
+      RESTIC_CACHE_DIR: /cache
+      RESTIC_REPOSITORY: "${RESTIC_REPOSITORY:?Set RESTIC_REPOSITORY, e.g. s3:https://...}"
+      RESTIC_PASSWORD: "${RESTIC_PASSWORD:?Set RESTIC_PASSWORD for the restic repository}"
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-}
+      AWS_DEFAULT_REGION: ${AWS_DEFAULT_REGION:-}
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: "5432"
+      POSTGRES_USER: ${POSTGRES_USER:-django}
+      POSTGRES_PASSWORD: ${SERVICE_PASSWORD_64_POSTGRES}
+      POSTGRES_DB: ${POSTGRES_DB:-coda}
