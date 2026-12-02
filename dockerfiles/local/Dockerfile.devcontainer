@@ -35,10 +35,10 @@ ENV UV_PROJECT_ENVIRONMENT=/opt/venv \
 # --no-install-project skips installing the project itself (needs src/, done
 # after full COPY).
 COPY --chown=1000:1000 pyproject.toml uv.lock ./
-RUN uv sync --frozen --no-install-project && \
+RUN uv sync --frozen --extra docs --no-install-project && \
   playwright install --with-deps chromium
 
 # Source layers: change constantly, cheap to rebuild. The editable self-install
 # re-runs here; dependencies are already satisfied and stay cached.
 COPY --chown=1000:1000 . /app/
-RUN uv sync --frozen
+RUN uv sync --frozen --extra docs
