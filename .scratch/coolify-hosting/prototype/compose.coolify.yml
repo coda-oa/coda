@@ -83,6 +83,10 @@ services:
       args:
         POSTGRES_VERSION: ${POSTGRES_VERSION:-17-alpine}
     command: ["sleep", "infinity"]
+    extra_hosts:
+      # OrbStack-only: Docker bridge DNS resolves this name to an unreachable
+      # IPv6 address. The host gateway reaches Traefik, which routes by Host.
+      - "s3.coda-coolify.orb.local:host-gateway"
     volumes:
       - restic_cache:/cache
     environment:

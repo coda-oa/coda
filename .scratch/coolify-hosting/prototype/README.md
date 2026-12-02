@@ -95,6 +95,7 @@ Use **Execute now** for the backup, then confirm a snapshot with `restic snapsho
 
 ## Known caveats
 
+- On OrbStack, use `RESTIC_REPOSITORY=s3:http://s3.coda-coolify.orb.local/<bucket>`, not HTTPS. The domain is HTTP-only and Docker bridge DNS resolves it to an unreachable IPv6 address, so the `backup` service maps it to `host-gateway`; Traefik then routes by Host.
 - Coolify appends its `.env` to every service, so the postgres password and restic credentials are present in every container. This is platform behavior.
 - A stopped backup container makes a scheduled run silently `Skipped`; keep the sidecar running.
 - `SERVICE_URL_*` has known stale-value bugs; record the observed values after a domain change.
