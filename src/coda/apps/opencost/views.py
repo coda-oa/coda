@@ -59,7 +59,7 @@ OPENCOST_FORM_CONFIG = ExportFormConfig(
 )
 
 
-@breadcrumb("openCost Reports", parent_url_name="exports:export_home")
+@breadcrumb("openCost Reports", parent_url_name="reporting:home")
 class ReportListView(
     LoginRequiredMixin, SimpleSearchEntityListView[OpenCostReport, OpenCostReport]
 ):

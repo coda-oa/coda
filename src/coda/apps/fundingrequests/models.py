@@ -1,6 +1,6 @@
 from collections.abc import Iterable
 from datetime import datetime
-from typing import Any
+from typing import Any, ClassVar
 
 from django.core.validators import RegexValidator
 from django.db import models
@@ -41,6 +41,8 @@ class FundingOrganizationManager(models.Manager["FundingOrganization"]):
 
 
 class FundingOrganization(models.Model):
+    facet_label_field: ClassVar[str] = "name"
+
     name = models.CharField()
     archived_at = models.DateTimeField(null=True, blank=True, db_index=True)
 
@@ -185,6 +187,13 @@ class Label(models.Model):
     )
     hexcolor = models.CharField(max_length=7, validators=[color_validator])
 
+    @classmethod
+    def used_labels(cls) -> models.QuerySet["Label"]:
+        """Labels attached to at least one funding request — the only
+        filterable set: a label with no request can never match a criterion,
+        so offering it only ever produces zero-result filters."""
+        return cls.objects.filter(requests__isnull=False).distinct().order_by("name")
+
     def __str__(self) -> str:
         return self.name
 
@@ -199,13 +208,13 @@ class FundingRequestReview(models.Model):
 class FundingRequest(models.Model):
     objects: FundingRequestManager = FundingRequestManager()  # pyright: ignore[reportIncompatibleVariableOverride]
 
-    PROCESSING_CHOICES = [
+    PROCESSING_CHOICES: ClassVar[list[tuple[str, str]]] = [
         (ReviewResult.Approved.value, "Approved"),
         (ReviewResult.Open.value, "In Progress"),
         (ReviewResult.Rejected.value, "Rejected"),
     ]
 
-    PAYMENT_METHOD_CHOICES = [
+    PAYMENT_METHOD_CHOICES: ClassVar[list[tuple[str, str]]] = [
         (PaymentMethod.Direct.value, "Direct"),
         (PaymentMethod.Reimbursement.value, "Reimbursement"),
         (PaymentMethod.Unknown.value, "Unknown"),
