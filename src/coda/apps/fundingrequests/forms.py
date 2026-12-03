@@ -202,9 +202,9 @@ class ExternalFundingForm(forms.Form):
     ) -> None:
         super().__init__(*args, **kwargs)
         if organization_queryset is not None:
-            cast(ModelChoiceField[FundingOrganization], self.fields["organization"]).queryset = (
-                organization_queryset
-            )
+            cast(
+                ModelChoiceField[FundingOrganization], self.fields["organization"]
+            ).queryset = organization_queryset
 
     def is_valid(self) -> bool:
         is_valid = super().is_valid()

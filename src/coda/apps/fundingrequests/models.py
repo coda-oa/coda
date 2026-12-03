@@ -46,9 +46,7 @@ class FundingOrganization(models.Model):
     name = models.CharField()
     archived_at = models.DateTimeField(null=True, blank=True, db_index=True)
 
-    objects: FundingOrganizationManager = (
-        FundingOrganizationManager()
-    )  # pyright: ignore[reportIncompatibleVariableOverride]
+    objects: FundingOrganizationManager = FundingOrganizationManager()  # pyright: ignore[reportIncompatibleVariableOverride]
     all_objects = models.Manager()
 
     def __str__(self) -> str:
@@ -112,9 +110,7 @@ class FundingOrganizationLinkTypeManager(models.Manager["FundingOrganizationLink
 class FundingOrganizationLinkType(models.Model):
     name = models.CharField(max_length=255, unique=True)
 
-    objects: FundingOrganizationLinkTypeManager = (
-        FundingOrganizationLinkTypeManager()
-    )  # pyright: ignore[reportIncompatibleVariableOverride]
+    objects: FundingOrganizationLinkTypeManager = FundingOrganizationLinkTypeManager()  # pyright: ignore[reportIncompatibleVariableOverride]
 
     def __str__(self) -> str:
         return self.name
@@ -136,9 +132,7 @@ class FundingOrganizationLink(models.Model):
         FundingOrganization, on_delete=models.CASCADE, related_name="links"
     )
 
-    objects: FundingOrganizationLinkManager = (
-        FundingOrganizationLinkManager()
-    )  # pyright: ignore[reportIncompatibleVariableOverride]
+    objects: FundingOrganizationLinkManager = FundingOrganizationLinkManager()  # pyright: ignore[reportIncompatibleVariableOverride]
 
 
 class ExternalFundingManager(models.Manager["ExternalFunding"]):
@@ -183,9 +177,7 @@ class ExternalFunding(models.Model):
     project_id = models.CharField()
     project_name = models.CharField()
 
-    objects: ExternalFundingManager = (
-        ExternalFundingManager()
-    )  # pyright: ignore[reportIncompatibleVariableOverride]
+    objects: ExternalFundingManager = ExternalFundingManager()  # pyright: ignore[reportIncompatibleVariableOverride]
 
 
 class Label(models.Model):
@@ -214,9 +206,7 @@ class FundingRequestReview(models.Model):
 
 
 class FundingRequest(models.Model):
-    objects: FundingRequestManager = (
-        FundingRequestManager()
-    )  # pyright: ignore[reportIncompatibleVariableOverride]
+    objects: FundingRequestManager = FundingRequestManager()  # pyright: ignore[reportIncompatibleVariableOverride]
 
     PROCESSING_CHOICES: ClassVar[list[tuple[str, str]]] = [
         (ReviewResult.Approved.value, "Approved"),

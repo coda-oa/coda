@@ -1,6 +1,6 @@
-from django.db import models
 from typing import ClassVar
 
+from django.db import models
 from django.urls import reverse
 
 

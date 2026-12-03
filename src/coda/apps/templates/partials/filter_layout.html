@@ -14,7 +14,7 @@
                 from the page URL (hx-include serializes the two forms).
             {% endcomment %}
             {% url filter_region_url_name as filter_region_url %}
-        <form id="filter-toolbar-form"
+            <form id="filter-toolbar-form"
                   method="get"
                   action="{{ filter_region_url }}"
                   hx-get="{{ filter_region_url }}"
@@ -34,10 +34,10 @@
             over the .filter-list wrapper.
         {% endcomment %}
         <div class="filter-region-wrapper position-relative">
-            <div id="{{ filter_list_id }}" class="filter-list">
-                {% include filter_list_region_template %}
-            </div>
-            <div id="{{ filter_list_id }}-loading" class="filter-loading" aria-hidden="true">
+            <div id="{{ filter_list_id }}" class="filter-list">{% include filter_list_region_template %}</div>
+            <div id="{{ filter_list_id }}-loading"
+                 class="filter-loading"
+                 aria-hidden="true">
                 {# Visual-only overlay: it is aria-hidden, so no live-region role here — a suppressed announcement helps nobody. #}
                 <span class="filter-loading-spinner" aria-hidden="true"></span>
             </div>

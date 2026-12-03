@@ -12,6 +12,8 @@ from coda.apps.journals import services as journal_services
 from coda.apps.journals.models import Journal
 from coda.apps.wizard import Store, TemplateStep
 
+logger = logging.getLogger(__name__)
+
 
 class JournalContractStep(ComposedStep):
     def __init__(self) -> None:
@@ -56,7 +58,7 @@ class JournalStep(TemplateStep):
     def done(self, request: HttpRequest, store: Store) -> None:
         store["journal"] = request.POST["journal"]
         store.save()
-        logging.info(f"Journal step done. Journal: {store['journal']}")
+        logger.info(f"Journal step done. Journal: {store['journal']}")
 
 
 find_journal = make_search_view(

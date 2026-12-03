@@ -35,9 +35,7 @@ class InvoiceListPage:
         )
         # A facet list taller than the viewport scrolls the drawer; start at
         # the top so the header widgets are in view.
-        self._page.evaluate(
-            "document.getElementById('filter-sidebar').scrollTo({top: 0})"
-        )
+        self._page.evaluate("document.getElementById('filter-sidebar').scrollTo({top: 0})")
 
     def close_filter_drawer(self) -> None:
         # Modal-drawer pages only: the inline rail (list pages, desktop) is
@@ -46,6 +44,7 @@ class InvoiceListPage:
             "() => { const d = document.getElementById('filter-sidebar');"
             " if (d.matches(':modal')) { d.close(); } }"
         )
+
     # Filter actions (each triggers the live list update)
     def sort_by(self, value: str) -> None:
         self._page.select_option(filter_ui_selectors.FILTER_SORT, value)

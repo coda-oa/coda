@@ -41,9 +41,7 @@ class Command(BaseCommand):
     ) -> dict[str, Institution]:
         faculty_rows = df.filter(pl.col("Parent") == root_alias)
         return {
-            row["Alias"]: Institution.objects.update_or_create(
-                name=row["Name"], parent=root
-            )[0]
+            row["Alias"]: Institution.objects.update_or_create(name=row["Name"], parent=root)[0]
             for row in faculty_rows.rows(named=True)
         }
 

@@ -67,11 +67,7 @@ def test__report__single_measure_dimensions_get_a_single_full_width_panel() -> N
     assert len(by_id["cost_type"].figure["data"]) == 1
     assert "yaxis2" not in by_id["cost_type"].figure["layout"]
     assert [c.measure for c in by_id["funder"].columns] == [Measure.PUBLICATIONS]
-    assert all(
-        trace["type"] == "bar"
-        for chart in by_id.values()
-        for trace in chart.figure["data"]
-    )
+    assert all(trace["type"] == "bar" for chart in by_id.values() for trace in chart.figure["data"])
 
 
 def test__report__marks_non_additive_columns_and_hides_their_totals() -> None:

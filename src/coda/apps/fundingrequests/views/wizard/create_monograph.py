@@ -13,7 +13,7 @@ from coda.apps.wizard import SessionStore, Store
 class MonographRequestWizard(FundingRequestCreationWizard[MonographDto]):
     store_name = "monograph_request_wizard"
     store_factory = SessionStore
-    steps = [
+    steps = [  # noqa: RUF012
         PublisherStep(),
         PublicationStep.for_monograph(),
         FundingStep(),

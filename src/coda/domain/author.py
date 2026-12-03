@@ -37,7 +37,6 @@ class Role(enum.Enum):
         return frozenset({cls.CORRESPONDING_AUTHOR.name, cls.SUBMITTING_CORRESPONDING_AUTHOR.name})
 
 
-
 class Author:
     """
     Domain entity representing an author.

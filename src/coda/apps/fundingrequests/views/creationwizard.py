@@ -1,5 +1,5 @@
 import abc
-from typing import Generic, TypeVar, cast
+from typing import cast
 
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.urls import reverse, reverse_lazy
@@ -16,10 +16,10 @@ from coda.contexts.fundingrequest.dto.commands import (
 from coda.contexts.fundingrequest.services import fundingrequests
 from coda.domain.fundingrequest.identity import PublicFundingRequestId
 
-TPublicationDto = TypeVar("TPublicationDto", PublicationDto, MonographDto)
 
-
-class FundingRequestCreationWizard(LoginRequiredMixin, Wizard, abc.ABC, Generic[TPublicationDto]):
+class FundingRequestCreationWizard[TPublicationDto: (PublicationDto, MonographDto)](
+    LoginRequiredMixin, Wizard, abc.ABC
+):
     cancel_url = cast(str, reverse_lazy("fundingrequests:list"))
     request_id_generator = PublicFundingRequestId.create
 

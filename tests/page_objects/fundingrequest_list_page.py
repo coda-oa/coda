@@ -36,9 +36,7 @@ class FundingRequestListPage:
         )
         # A facet list taller than the viewport scrolls the drawer; start at
         # the top so the header widgets are in view.
-        self._page.evaluate(
-            "document.getElementById('filter-sidebar').scrollTo({top: 0})"
-        )
+        self._page.evaluate("document.getElementById('filter-sidebar').scrollTo({top: 0})")
 
     def close_filter_drawer(self) -> None:
         # Modal-drawer pages only: the inline rail (list pages, desktop) is
@@ -47,6 +45,7 @@ class FundingRequestListPage:
             "() => { const d = document.getElementById('filter-sidebar');"
             " if (d.matches(':modal')) { d.close(); } }"
         )
+
     # Actions
 
     def select_publication_type(self, value: str) -> None:

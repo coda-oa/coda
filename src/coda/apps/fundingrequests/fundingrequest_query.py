@@ -110,6 +110,9 @@ class SortOrder(enum.StrEnum):
         return SortOrder.date_desc
 
 
+_DEFAULT_SORT_ORDER = SortOrder.default()
+
+
 @dataclass
 class ReviewResultCriteria:
     review_results: list[ReviewResult] = field(default_factory=list)
@@ -318,7 +321,7 @@ def _to_query(*criteria: FundingRequestSearchCriteria) -> Q:
 
 def filtered(
     *criteria: FundingRequestSearchCriteria,
-    sort_order: SortOrder = SortOrder.default(),
+    sort_order: SortOrder = _DEFAULT_SORT_ORDER,
 ) -> QuerySet[FundingRequest]:
     """The filtered, ordered requests, without the list page's prefetch graph.
 
@@ -330,7 +333,7 @@ def filtered(
 
 def search(
     *criteria: FundingRequestSearchCriteria,
-    sort_order: SortOrder = SortOrder.default(),
+    sort_order: SortOrder = _DEFAULT_SORT_ORDER,
 ) -> QuerySet[FundingRequest]:
     return FundingRequestListMapper.prefetch(filtered(*criteria, sort_order=sort_order))
 

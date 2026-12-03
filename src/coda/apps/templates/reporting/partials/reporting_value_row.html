@@ -1,4 +1,5 @@
-{% load mathfilters %}{% comment %}
+{% load mathfilters %}
+{% comment %}
     One row of a dimension's exact-value table (plan §9). Shared by the
     visible rows and the rows folded under the "Other" row's disclosure, so
     both carry the same cells: drilldown link, comparison deltas or "new"
@@ -40,7 +41,8 @@
         {% endif %}
     </th>
     {% for column in section.columns %}
-        <td class="statistics-num" data-sort="{% if column.measure == 'publications' %}{{ row.publications }}{% else %}{{ row.amount }}{% endif %}">
+        <td class="statistics-num"
+            data-sort="{% if column.measure == 'publications' %}{{ row.publications }}{% else %}{{ row.amount }}{% endif %}">
             {% if column.measure == "publications" %}
                 {{ row.publications }}
                 {% if compare and row.delta_publications_percent is not None %}
@@ -49,7 +51,8 @@
                     <span class="headline-delta">new</span>
                 {% endif %}
                 {% if column.total %}
-                    <span class="statistics-share" data-share="{% widthratio row.publications column.total 1000 %}"></span>
+                    <span class="statistics-share"
+                          data-share="{% widthratio row.publications column.total 1000 %}"></span>
                 {% endif %}
             {% elif row.amount %}
                 <span title="{{ row.amount|floatformat:2 }} €">{{ row.amount|floatformat:"0g" }} €</span>
@@ -59,7 +62,8 @@
                     <span class="headline-delta">new</span>
                 {% endif %}
                 {% if column.total %}
-                    <span class="statistics-share" data-share="{% widthratio row.amount column.total 1000 %}"></span>
+                    <span class="statistics-share"
+                          data-share="{% widthratio row.amount column.total 1000 %}"></span>
                 {% endif %}
             {% else %}
                 —
@@ -74,16 +78,19 @@
                 fallback maps "—" to 0, so absent and a real zero sort alike
                 — the current-value cells' existing idiom, not a new quirk.
             {% endcomment %}
-            <td class="statistics-num" data-sort="{% if column.measure == 'publications' %}{{ row.comparison_publications }}{% else %}{{ row.comparison_amount }}{% endif %}">
+            <td class="statistics-num"
+                data-sort="{% if column.measure == 'publications' %}{{ row.comparison_publications }}{% else %}{{ row.comparison_amount }}{% endif %}">
                 {% if column.measure == "publications" %}
                     {{ row.comparison_publications }}
                     {% if column.comparison_total %}
-                        <span class="statistics-share" data-share="{% widthratio row.comparison_publications column.comparison_total 1000 %}"></span>
+                        <span class="statistics-share"
+                              data-share="{% widthratio row.comparison_publications column.comparison_total 1000 %}"></span>
                     {% endif %}
                 {% elif row.comparison_amount %}
                     <span title="{{ row.comparison_amount|floatformat:2 }} €">{{ row.comparison_amount|floatformat:"0g" }} €</span>
                     {% if column.comparison_total %}
-                        <span class="statistics-share" data-share="{% widthratio row.comparison_amount column.comparison_total 1000 %}"></span>
+                        <span class="statistics-share"
+                              data-share="{% widthratio row.comparison_amount column.comparison_total 1000 %}"></span>
                     {% endif %}
                 {% else %}
                     —

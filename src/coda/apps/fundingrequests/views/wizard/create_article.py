@@ -13,7 +13,7 @@ from coda.apps.wizard import SessionStore, Store
 class ArticleRequestWizard(FundingRequestCreationWizard[PublicationDto]):
     store_name = "funding_request_wizard"
     store_factory = SessionStore
-    steps = [
+    steps = [  # noqa: RUF012
         JournalContractStep(),
         PublicationStep.for_article(),
         FundingStep(),

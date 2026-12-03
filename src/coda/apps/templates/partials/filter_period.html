@@ -9,7 +9,9 @@
     client-side). The block re-renders out of band with the region response;
     reporting.js re-derives the controls' enabled state per swap.
 {% endcomment %}
-<div class="filter-period" id="filter-period" {% if filter_period_oob %}hx-swap-oob="outerHTML"{% endif %}>
+<div class="filter-period"
+     id="filter-period"
+     {% if filter_period_oob %}hx-swap-oob="outerHTML"{% endif %}>
     <div class="period-panels">
         <section class="period-panel">
             <div class="period-panel-header">
@@ -36,25 +38,28 @@
                            {% if compare_on %}checked{% endif %}>
                     Enable
                 </label>
-                <button type="button" id="compare-previous-button" class="secondary outline period-previous-button" title="Set the same-length window before the report period">⟲ previous</button>
+                <button type="button"
+                        id="compare-previous-button"
+                        class="secondary outline period-previous-button"
+                        title="Set the same-length window before the report period">⟲ previous</button>
             </div>
             {% if compare_on %}
-            <div class="period-range-wrap">
-                <div class="period-range">
+                <div class="period-range-wrap">
+                    <div class="period-range">
+                        {{ filter_form.compare_range.subwidgets.0 }}
+                        <label for="id_compare_end_date">to</label>
+                        {{ filter_form.compare_range.subwidgets.1 }}
+                    </div>
+                    {% if comparison_error %}
+                        <small id="compare-date-error" class="period-range-error-line">{{ comparison_error }}</small>
+                    {% endif %}
+                </div>
+            {% else %}
+                <div class="period-range period-range-off">
                     {{ filter_form.compare_range.subwidgets.0 }}
-                    <label for="id_compare_end_date">to</label>
+                    <label for="id_compare_end_date" aria-hidden="true">to</label>
                     {{ filter_form.compare_range.subwidgets.1 }}
                 </div>
-                {% if comparison_error %}
-                    <small id="compare-date-error" class="period-range-error-line">{{ comparison_error }}</small>
-                {% endif %}
-            </div>
-            {% else %}
-            <div class="period-range period-range-off">
-                {{ filter_form.compare_range.subwidgets.0 }}
-                <label for="id_compare_end_date" aria-hidden="true">to</label>
-                {{ filter_form.compare_range.subwidgets.1 }}
-            </div>
             {% endif %}
         </section>
     </div>

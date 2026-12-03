@@ -14,7 +14,7 @@ class DateRangeWidget(forms.MultiWidget):
         input_names: tuple[str, str],
         input_ids: tuple[str, str],
         error_id: str = "date-range-error",
-        input_attrs: tuple[Mapping[str, str], Mapping[str, str]] = ({}, {})
+        input_attrs: tuple[Mapping[str, str], Mapping[str, str]] = ({}, {}),
     ) -> None:
         self.input_names = input_names
         self.input_ids = input_ids

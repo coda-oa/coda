@@ -986,7 +986,7 @@ def test__reporting_page__compare_with_one_sided_range__renders_no_comparison(
     assert re.search(r'headline-delta delta-(?:up|down)">[+−]\d+%</span>', html), html
     # The comparison cell carries the prior value and its own share bar
     # (500 € of the comparison column's 500 € total = full permille).
-    assert re.search(r'>500 €</span>\s*<span class="statistics-share" data-share="', html), html
+    assert re.search(r'>500 €</span>\s*<span class="statistics-share"\s+data-share="', html), html
 
 
 @pytest.mark.django_db
