@@ -8,6 +8,7 @@ from django.contrib.auth.mixins import LoginRequiredMixin
 from django.http import HttpRequest, HttpResponse
 from django.shortcuts import redirect, render
 from django.urls import reverse
+from django.utils.functional import cached_property
 from django.views.decorators.http import require_GET, require_POST
 
 from coda.apps.breadcrumbs.decorators import breadcrumb, generate_dynamic_title
@@ -94,7 +95,10 @@ def get_contract_list_context() -> dict[str, Any]:
 class _InvoiceListBaseView(LoginRequiredMixin, EntityListView[InvoiceListItem]):
     paginate_by = 20
     entity_name = "Invoices"
-    home_currency: Currency
+
+    @cached_property
+    def home_currency(self) -> Currency:
+        return GlobalPreferences.get_home_currency()
 
     def build_row(self, entity: InvoiceListItem) -> RowCard:
         has_warning = (
@@ -120,7 +124,6 @@ class _InvoiceListBaseView(LoginRequiredMixin, EntityListView[InvoiceListItem]):
         )
 
     def get_context_data(self, **kwargs: Any) -> dict[str, Any]:
-        self.home_currency = GlobalPreferences.get_home_currency()
         ctx = super().get_context_data(**kwargs)
         ctx.update(funding_source_options_context())
         ctx["query"] = self.request.GET.get("search_term", "")
@@ -153,9 +156,7 @@ class _InvoiceListBaseView(LoginRequiredMixin, EntityListView[InvoiceListItem]):
 
     def get_entities(self, request: HttpRequest) -> Sequence[InvoiceListItem]:
         filter_form = InvoiceListFilterForm(request.GET)
-        criteria, sort_order = filter_form.search_criteria(
-            home_currency=GlobalPreferences.get_home_currency
-        )
+        criteria, sort_order = filter_form.search_criteria(home_currency=lambda: self.home_currency)
         return iq.search_to_list_items(*criteria, sort_by=sort_order.value)
 
 
