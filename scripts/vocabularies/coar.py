@@ -1,6 +1,6 @@
 from xml.etree import ElementTree
 
-import httpx
+import httpx2
 
 from scripts.vocabularies._common import Concept, Vocabulary
 
@@ -10,7 +10,7 @@ COAR_RESOURCE_TYPES_3_2 = (
 
 
 def download_vocabulary(url: str) -> bytes:
-    response = httpx.get(url)
+    response = httpx2.get(url)
     response.raise_for_status()
     return response.content
 

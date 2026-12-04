@@ -13,7 +13,7 @@ from functools import lru_cache
 from pathlib import Path
 from urllib.parse import quote, urlparse
 
-import httpx
+import httpx2
 from django.conf import settings
 from django.core.cache import cache
 
@@ -115,13 +115,13 @@ def _cache_set(key: str, value: str, timeout: int) -> None:
 def _fetch_latest_commit(branch: str) -> tuple[str | None, str | None]:
     try:
         url = f"https://api.github.com/repos/{get_repo()}/branches/{quote(branch, safe='')}"
-        response = httpx.get(url, timeout=3)
+        response = httpx2.get(url, timeout=3)
         response.raise_for_status()
         sha: str = response.json()["commit"]["sha"]
         return sha, None
-    except httpx.HTTPStatusError as e:
+    except httpx2.HTTPStatusError as e:
         return None, str(e)
-    except (httpx.RequestError, KeyError, ValueError) as e:
+    except (httpx2.RequestError, KeyError, ValueError) as e:
         return None, str(e)
 
 

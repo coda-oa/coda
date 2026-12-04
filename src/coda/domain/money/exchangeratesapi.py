@@ -1,7 +1,7 @@
 from decimal import Decimal
 from typing import TypedDict
 
-import httpx
+import httpx2
 
 from coda.domain.money import Currency
 
@@ -14,7 +14,7 @@ class ExchangeRateApiJsonSchema(TypedDict):
 
 
 def exchange_api(currency: Currency) -> dict[Currency, Decimal]:
-    result = httpx.get(EXCHANGERATE_API_OPEN.format(currency=currency.value.code))
+    result = httpx2.get(EXCHANGERATE_API_OPEN.format(currency=currency.value.code))
     result.raise_for_status()
 
     exchange_data: ExchangeRateApiJsonSchema = result.json()

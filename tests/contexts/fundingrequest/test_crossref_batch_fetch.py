@@ -16,7 +16,7 @@ from coda.domain.publication.links import Doi
 
 
 class FakeHttpxResponse:
-    """Simulates an httpx.Response for test purposes.
+    """Simulates an httpx2.Response for test purposes.
 
     Satisfies the .raise_for_status().json() chain used by fetch_publications_batch.
     """

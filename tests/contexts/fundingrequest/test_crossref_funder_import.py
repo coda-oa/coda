@@ -9,7 +9,7 @@ names; the old doi.org content negotiation path has been removed.
 
 from typing import Any
 
-import httpx
+import httpx2
 import pytest
 from tests.contexts.fundingrequest.fixtures import FundedArticleScenario
 from tests.fundingrequests.services.test_fundingrequest_services import assert_fundingrequest_eq
@@ -35,15 +35,15 @@ class FakeRORHttpGet:
         self._status = status
 
     def get(self, url: str, **_: Any) -> Any:
-        response = httpx.Response(
+        response = httpx2.Response(
             self._status,
             json=self._json_data,
-            request=httpx.Request("GET", url),
+            request=httpx2.Request("GET", url),
         )
         if self._status >= 400:
-            raise httpx.HTTPStatusError(
+            raise httpx2.HTTPStatusError(
                 f"HTTP error {self._status}",
-                request=httpx.Request("GET", url),
+                request=httpx2.Request("GET", url),
                 response=response,
             )
         return response

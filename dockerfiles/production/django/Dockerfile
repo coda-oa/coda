@@ -15,6 +15,7 @@ ENV BUILD_ENV ${BUILD_ENVIRONMENT}
 ENV UV_PROJECT_ENVIRONMENT=/opt/venv \
     UV_PYTHON_DOWNLOADS=0 \
     UV_COMPILE_BYTECODE=1 \
+    UV_NO_SYNC=1 \
     PATH="/opt/venv/bin:${PATH}"
 
 WORKDIR ${APP_HOME}
@@ -66,6 +67,6 @@ RUN echo "${GIT_COMMIT}" > /app/VERSION \
 USER django
 
 RUN ls -la /home && ls -la /home/django
-RUN uv sync --frozen --no-dev
+RUN uv sync --locked --no-dev
 
 ENTRYPOINT ["/entrypoint"]
