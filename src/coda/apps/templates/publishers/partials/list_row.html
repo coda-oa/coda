@@ -1,0 +1,19 @@
+{% partialdef badges %}
+    <span class="label danger">Blocked</span>
+{% endpartialdef %}
+{% partialdef actions %}
+    {% if entity.is_blocked %}
+        <button type="button"
+                class="my-0 outline success"
+                hx-post="{% url "blocklist:unblock_publisher" pk=entity.id %}">Unblock</button>
+    {% else %}
+        <button type="button"
+                class="my-0 outline danger"
+                hx-target="body"
+                hx-swap="beforeend"
+                hx-push-url="false"
+                hx-get="{% url "blocklist:request_block_publisher" pk=entity.id %}">Block</button>
+    {% endif %}
+    <a href="{% url 'publishing:publishers:update' pk=entity.id %}"
+       class="button secondary">Edit</a>
+{% endpartialdef %}

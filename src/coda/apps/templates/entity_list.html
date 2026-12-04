@@ -1,8 +1,4 @@
-<ul class="undecorated {{ list_layout_classes }}">
-    {% for entity in entities %}
-        <li>{% include list_item_template %}</li>
-    {% endfor %}
-</ul>
+{% include "partials/row_card_list.html" with rows=rows %}
 {% if entities|length == 0 %}
     <p class="my-2">
         {% if no_results_message %}

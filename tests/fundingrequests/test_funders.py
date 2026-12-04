@@ -184,8 +184,8 @@ def test__funder_list__shows_identifier_tags(client: Client) -> None:
 
     assert "BMBF" in content
     assert "10.13039/501100002347" in content
-    assert "label" in content
-    assert "pill" in content
+    assert "row-card__chip" in content
+    assert "row-card__chip-type" in content
 
 
 @pytest.mark.django_db

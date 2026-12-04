@@ -10,6 +10,7 @@ from django.views.generic import CreateView, UpdateView
 
 from coda.apps.fundingrequests.forms import LabelForm
 from coda.apps.fundingrequests.models import FundingRequest, Label
+from coda.apps.row_cards import RowCard
 from coda.apps.views import EntityListView
 from coda.contexts.fundingrequest.services import labels
 
@@ -45,7 +46,14 @@ label_update_view = LabelUpdateView.as_view()
 class LabelListView(LoginRequiredMixin, EntityListView[Label]):
     entity_name = "Labels"
     entity_create_url = "fundingrequests:label_create"
-    entity_list_item_template = "fundingrequests/labels/label_list_item.html"
+
+    def build_row(self, entity: Label) -> RowCard:
+        return RowCard(
+            entity=entity,
+            title=entity.name,
+            title_template="fundingrequests/labels/partials/list_row.html#title",
+            actions_template="fundingrequests/labels/partials/list_row.html#actions",
+        )
 
     def get_entities(self, request: HttpRequest) -> Sequence[Label]:
         return list(Label.objects.all())

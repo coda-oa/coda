@@ -1,11 +1,11 @@
 import functools
 from collections.abc import Callable
-from typing import Any, ClassVar, cast
+from typing import Any, ClassVar, Protocol, cast
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.mixins import LoginRequiredMixin
-from django.db.models import QuerySet
+from django.db.models import Count, QuerySet
 from django.http import HttpRequest, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -14,24 +14,31 @@ from django.views.decorators.http import require_POST
 from coda.apps.breadcrumbs.decorators import breadcrumb
 from coda.apps.contracts import repository
 from coda.apps.contracts.forms import ContractForm, ContractLinkForm, EntityFormset
+from coda.apps.contracts.list_rows import ContractRow
+from coda.apps.contracts.list_rows import build_row as build_contract_row
 from coda.apps.contracts.mappers import ContractDomainMapper
 from coda.apps.contracts.models import Contract as ContractModel
 from coda.apps.contracts.models import ContractLink, ContractLinkType
 from coda.apps.contracts.search import CONTRACT_SEARCH_FIELD_ALIASES
 from coda.apps.journals.models import Journal
 from coda.apps.publishers.models import Publisher
+from coda.apps.row_cards import RowCard
 from coda.apps.search import SearchFieldAliases
 from coda.apps.views import SimpleSearchEntityListView
 from coda.domain.contract import Contract, ContractId, PublisherId
 from coda.domain.publication import JournalId
 
 
+class _AnnotatedContract(Protocol):
+    publisher_count: int
+    journal_count: int
+
+
 @breadcrumb("Contracts")
-class ContractListView(LoginRequiredMixin, SimpleSearchEntityListView[ContractModel, Contract]):
+class ContractListView(LoginRequiredMixin, SimpleSearchEntityListView[ContractModel, ContractRow]):
     model = ContractModel
     entity_name = "Contracts"
     entity_create_url = "contracts:create"
-    entity_list_item_template = "contracts/contract_list_item.html"
     use_generic_entity_filter = True
     entity_filter_extra_template = "contracts/contract_inactive_checkbox.html"
     entity_filter_helper_template = "partials/search_prefix_helper.html"
@@ -46,8 +53,31 @@ class ContractListView(LoginRequiredMixin, SimpleSearchEntityListView[ContractMo
             contracts = contracts.active()
         return contracts
 
-    def map_entity(self, entity: ContractModel) -> Contract:
-        return ContractDomainMapper.map(entity)
+    def filter_queryset(
+        self, queryset: QuerySet[ContractModel], request: HttpRequest
+    ) -> QuerySet[ContractModel]:
+        return queryset.annotate(
+            publisher_count=Count("publishers", distinct=True),
+            journal_count=Count("journals", distinct=True),
+        ).prefetch_related("links__type")
+
+    def map_entity(self, entity: ContractModel) -> ContractRow:
+        contract = ContractDomainMapper.map(entity)
+        counts = cast(_AnnotatedContract, entity)
+        assert contract.id is not None
+        return ContractRow(
+            id=contract.id,
+            name=contract.name,
+            period=contract.period,
+            is_active=contract.is_active(),
+            uses_consolidated_billing=contract.uses_consolidated_billing(),
+            publisher_count=counts.publisher_count,
+            journal_count=counts.journal_count,
+            links=sorted(entity.links.all(), key=lambda link: (link.type.name, link.value)),
+        )
+
+    def build_row(self, entity: ContractRow) -> RowCard:
+        return build_contract_row(entity)
 
 
 @login_required
