@@ -1,0 +1,9 @@
+{% partialdef actions %}
+    <a href="{% url 'exports:fundingrequests_csv_download' entity.id %}"
+       role="button"
+       class="secondary">Download CSV</a>
+    <button type="button"
+            hx-post="{% url "exports:fundingrequests_csv_delete" pk=entity.id %}"
+            hx-confirm="Are you sure you want to delete this export?"
+            class="danger">Delete Export</button>
+{% endpartialdef %}

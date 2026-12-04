@@ -1,0 +1,8 @@
+{% partialdef badges %}
+    {% include "contracts/contract_active_status.html" with entity=entity %}
+{% endpartialdef %}
+{% partialdef actions %}
+    <a href="{% url 'contracts:update' pk=entity.id %}"
+       role="button"
+       class="secondary">Edit</a>
+{% endpartialdef %}

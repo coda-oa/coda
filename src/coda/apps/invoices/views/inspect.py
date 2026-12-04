@@ -8,6 +8,7 @@ from django.contrib.auth.mixins import LoginRequiredMixin
 from django.http import HttpRequest, HttpResponse
 from django.shortcuts import redirect, render
 from django.urls import reverse
+from django.utils.functional import cached_property
 from django.views.decorators.http import require_GET, require_POST
 
 from coda.apps.breadcrumbs.decorators import breadcrumb, generate_dynamic_title
@@ -30,6 +31,7 @@ from coda.apps.listfilters import (
     ListRegionMixin,
 )
 from coda.apps.preferences.models import GlobalPreferences
+from coda.apps.row_cards import RowCard, row_property
 from coda.apps.views import EntityListView
 from coda.contexts.finance.dto.edit_position_dtos import DEFAULT_TAX_RATE_PERCENTAGE
 from coda.contexts.finance.services import invoice_service
@@ -93,7 +95,33 @@ def get_contract_list_context() -> dict[str, Any]:
 class _InvoiceListBaseView(LoginRequiredMixin, EntityListView[InvoiceListItem]):
     paginate_by = 20
     entity_name = "Invoices"
-    entity_list_item_template = "invoices/invoice_list_item.html"
+
+    @cached_property
+    def home_currency(self) -> Currency:
+        return GlobalPreferences.get_home_currency()
+
+    def build_row(self, entity: InvoiceListItem) -> RowCard:
+        has_warning = (
+            entity.total.currency.code != self.home_currency.code
+            and not entity.conversions
+            or entity.has_invalid_contract_years
+        )
+        return RowCard(
+            entity=entity,
+            title=f"Invoice: {entity.number}",
+            url=entity.url,
+            badges_template="invoices/partials/list_row.html#badges" if has_warning else "",
+            actions_template="invoices/partials/list_row.html#actions",
+            properties=(
+                row_property("Invoice date", entity.date),
+                row_property("Creditor", entity.creditor_name),
+                row_property(
+                    "Total",
+                    f"{entity.total.amount} {entity.total.currency.code}",
+                ),
+                row_property("External ID", entity.external_invoice_id or "—"),
+            ),
+        )
 
     def get_context_data(self, **kwargs: Any) -> dict[str, Any]:
         ctx = super().get_context_data(**kwargs)
@@ -102,7 +130,7 @@ class _InvoiceListBaseView(LoginRequiredMixin, EntityListView[InvoiceListItem]):
         if self.request.GET:
             ctx["no_results_message"] = "No invoices match the selected filters."
             ctx["no_results_clear_url"] = reverse("invoices:list")
-        ctx["home_currency"] = GlobalPreferences.get_home_currency()
+        ctx["home_currency"] = self.home_currency
         ctx.update(get_contract_list_context())
         filter_form = InvoiceListFilterForm(
             self.request.GET,
@@ -128,9 +156,7 @@ class _InvoiceListBaseView(LoginRequiredMixin, EntityListView[InvoiceListItem]):
 
     def get_entities(self, request: HttpRequest) -> Sequence[InvoiceListItem]:
         filter_form = InvoiceListFilterForm(request.GET)
-        criteria, sort_order = filter_form.search_criteria(
-            home_currency=GlobalPreferences.get_home_currency
-        )
+        criteria, sort_order = filter_form.search_criteria(home_currency=lambda: self.home_currency)
         return iq.search_to_list_items(*criteria, sort_by=sort_order.value)
 
 
