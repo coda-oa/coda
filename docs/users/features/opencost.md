@@ -72,7 +72,7 @@ The following conditions are reported:
 
 | Condition | Level | Effect on the XML |
 |---|---|---|
-| Contract has no ESAC ID | Warning | Contract is exported with ESAC `UNKNOWN` |
+| Contract has no ESAC ID or opencostid | Warning | Contract is exported with ESAC `UNKNOWN` |
 | Publication has no DOI | Warning | Exported with title and journal instead |
 | DOI-less publication has no publisher | Warning | Exported with `Unknown Publisher` |
 | Contract has no participation start or end date | Error | Contract is excluded |
@@ -108,7 +108,7 @@ Regeneration also re-reads values that have no validation rule of their own. Cor
 - publication titles, link and identifier values, publication type, and cost sharing
 - institution hierarchy and the home institution configured in preferences
 
-Warnings and errors are recomputed on every regeneration, so fixing a missing DOI, publisher, ESAC ID, participation period, or institution removes the corresponding issue, and removing required data adds one.
+Warnings and errors are recomputed on every regeneration, so fixing a missing DOI, publisher, ESAC ID or opencostid, participation period, or institution removes the corresponding issue, and removing required data adds one.
 
 To include new publications, contracts, or invoices, use **Reuse Filters For New Report** on the detail page to create a new report with the same filters. A report item leaves the report only if its CODA record is deleted.
 
@@ -165,7 +165,7 @@ CODA's openCost export fully supports publications with cost sharing arrangement
 
 For publications linked to transformative agreements or other publishing contracts, CODA automatically includes:
 
-- Contract identifiers (ESAC Registry IDs)
+- Contract identifiers (ESAC Registry IDs and opencostids)
 - Contract period information
 - Invoice groupings that link publications to their contracts
 - Individual invoice positions with detailed cost breakdowns

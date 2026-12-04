@@ -179,6 +179,43 @@ def test__given_saved_contract__goto_update_contract_view__shows_contract(client
     assert journal_formset.entity_ids() == list(contract.journals)
 
 
+@pytest.mark.django_db
+@pytest.mark.usefixtures("logged_in")
+def test__selected_entity_name__renders_as_text_with_a_hidden_input(client: Client) -> None:
+    publisher = modelfactory.publisher(name="Plain Text Publisher")
+    contract = modelfactory.contract()
+    contract.publishers.add(publisher)
+
+    content = client.get(reverse("contracts:update", kwargs={"pk": contract.pk})).content.decode()
+
+    assert 'id="publishers-formset"' in content
+    assert f'<input type="hidden" name="publishers-form-1-name" value="{publisher.name}"' in content
+    assert f"<td>{publisher.name}</td>" in content
+    assert 'type="text" name="publishers-form-1-name"' not in content
+
+
+@pytest.mark.django_db
+@pytest.mark.usefixtures("logged_in")
+def test__add_already_selected_publisher__does_not_add_a_duplicate_row(client: Client) -> None:
+    publisher = modelfactory.publisher(name="Existing Publisher")
+    data = {
+        "form_action_add": "add_form",
+        "prefix": "publishers",
+        "mode": "inline",
+        "initial-entity_id": str(publisher.pk),
+        "initial-name": publisher.name,
+        "publishers-total_forms": "1",
+        "publishers-form-1-entity_id": str(publisher.pk),
+        "publishers-form-1-name": publisher.name,
+    }
+
+    response = client.post(reverse("contracts:entity-formset"), data)
+
+    content = response.content.decode()
+    assert "publishers-form-1-entity_id" in content
+    assert "publishers-form-2-entity_id" not in content
+
+
 def contract_form_data(contract: Contract) -> dict[str, str]:
     return {
         "name": contract.name,

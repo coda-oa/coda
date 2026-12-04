@@ -1,18 +1,19 @@
 <div class="scroll-container max-h-30">
-    <table id="{{ prefix }}-search-results">
+    <table id="{{ prefix }}-search-results" class="striped">
         {% if search_results %}
             <thead>
                 <tr>
                     <th>Name</th>
-                    <th></th>
+                    <th class="text-end"></th>
                 </tr>
             </thead>
             <tbody>
                 {% for result in search_results %}
                     <tr>
                         <td>{{ result.name }}</td>
-                        <td>
+                        <td class="text-end">
                             <button type="button"
+                                    class="my-0"
                                     hx-post="{% url 'contracts:entity-formset' %}"
                                     name="form_action_add"
                                     value="add_form"

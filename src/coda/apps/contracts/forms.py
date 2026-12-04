@@ -1,3 +1,4 @@
+from collections.abc import Mapping
 from typing import Any
 
 from django import forms
@@ -57,18 +58,34 @@ class ContractForm(forms.Form):
 
 class EntityForm(forms.Form):
     use_required_attribute = False
-    name = forms.CharField(
-        required=False,
-        widget=forms.TextInput(attrs={"readonly": True}),
-    )
+    name = forms.CharField(required=False, widget=forms.HiddenInput())
     entity_id = forms.IntegerField(widget=forms.HiddenInput())
 
 
 class EntityFormset(HtmxDynamicFormset[EntityForm]):
     form_class = EntityForm
     name = "contracts:entity-formset"
+    template_name = "contracts/entity_formset.html"
     add_button = False
     min_forms = 0
+
+    @staticmethod
+    def prerender_forms(
+        forms: list[EntityForm], data: Mapping[str, Any] | None = None
+    ) -> list[EntityForm]:
+        """Drop an added row whose entity is already selected.
+
+        The picker appends the new row last, so removing it keeps the remaining
+        form indices contiguous.
+        """
+        if len(forms) < 2:
+            return forms
+
+        entity_id = forms[-1]["entity_id"].value()
+        if entity_id and any(form["entity_id"].value() == entity_id for form in forms[:-1]):
+            return forms[:-1]
+
+        return forms
 
     def entity_ids(self) -> list[int]:
         return [cleaned_data["entity_id"] for cleaned_data in self.data]

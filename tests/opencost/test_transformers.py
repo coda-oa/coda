@@ -745,6 +745,35 @@ def test__contract_with_an_esac_id__the_document_names_it_by_that_and_no_other_l
 
 
 @pytest.mark.django_db
+def test__contract_with_an_opencostid__the_document_names_it_by_that_scheme() -> None:
+    contract = create_contract_with_identifiers(opencostid="opencost-123")
+    create_contract_with_invoice(contract)
+
+    report = _generate()
+    entry = _exported_contract(report)
+
+    assert entry.primary_identifier.type == ContractPrimaryIdentifierType.opencostid
+    assert entry.primary_identifier.value == "opencost-123"
+    assert entry.secondary_identifiers is None
+    assert _issues(report) == []
+
+
+@pytest.mark.django_db
+def test__contract_with_esac_and_opencostid__esac_is_primary_and_opencostid_secondary() -> None:
+    contract = create_contract_with_identifiers(esac="ESAC-1", opencostid="opencost-1")
+    create_contract_with_invoice(contract)
+
+    entry = _exported_contract(_generate())
+
+    assert entry.primary_identifier.type == ContractPrimaryIdentifierType.ESAC
+    assert entry.primary_identifier.value == "ESAC-1"
+    assert entry.secondary_identifiers is not None
+    assert {
+        (identifier.type, identifier.value) for identifier in entry.secondary_identifiers.id or []
+    } == {(ContractSecondaryIdTypeEnum.opencostid, "opencost-1")}
+
+
+@pytest.mark.django_db
 def test__contract_with_other_identifiers__the_document_carries_each_by_its_kind() -> None:
     contract = create_contract_with_identifiers(
         oai="https://services.dnb.de/oai/repository/789012",
@@ -800,6 +829,46 @@ def test__publication_under_a_contract__the_document_links_it_to_that_contract()
     assert part_of_contract.primary_identifier is not None
     assert part_of_contract.primary_identifier.type == ContractPrimaryIdentifierType.ESAC
     assert part_of_contract.primary_identifier.value == "https://esac.org/id/test-contract-123"
+
+
+@pytest.mark.django_db
+def test__publication_under_an_opencostid_contract__the_document_names_it_by_that_scheme() -> None:
+    contract = create_contract_with_identifiers(opencostid="opencost-linked")
+    create_contract_with_invoice(contract)
+
+    fr = modelfactory.fundingrequest(title="Publication with opencostid Contract")
+    fr.publication.attached_contracts.create(contract=contract, contract_year=2024)
+    create_publication_with_invoice(fr.publication, invoice_number="INV-OPENCOST-PUB")
+
+    publication = _exported_publication(_generate())
+
+    part_of_contract = publication.cost_data.part_of_contract
+    assert part_of_contract is not None
+    assert part_of_contract.primary_identifier.type == ContractPrimaryIdentifierType.opencostid
+    assert part_of_contract.primary_identifier.value == "opencost-linked"
+
+
+@pytest.mark.django_db
+def test__publication_under_an_identifier_less_contract__the_contract_warning_stands_alone() -> (
+    None
+):
+    """A contract with neither identifier cannot be named; the publication adds no warning."""
+    contract = create_contract_with_identifiers(name="Unnameable Agreement")
+    create_contract_with_invoice(contract)
+
+    fr = modelfactory.fundingrequest(title="Publication with Unnameable Contract")
+    fr.publication.attached_contracts.create(contract=contract, contract_year=2024)
+    create_publication_with_invoice(fr.publication, invoice_number="INV-UNNAMEABLE-PUB")
+
+    report = _generate()
+
+    assert _exported_publication(report).cost_data.part_of_contract is None
+    issues = _issues(report)
+    assert len(issues) == 1
+    assert issues[0].entity_type == "contract"
+    assert issues[0].message == (
+        "No ESAC ID or opencostid — the contract is exported with ESAC 'UNKNOWN'."
+    )
 
 
 # ---------------------------------------------------------------------------------------------
@@ -967,7 +1036,9 @@ def test__contract_without_esac__the_document_substitutes_and_the_report_says_so
     assert issues[0].level == "warning"
     assert issues[0].entity_type == "contract"
     assert issues[0].entity_name == "No ESAC Agreement"
-    assert issues[0].message == "No ESAC ID — the contract is exported with ESAC 'UNKNOWN'."
+    assert issues[0].message == (
+        "No ESAC ID or opencostid — the contract is exported with ESAC 'UNKNOWN'."
+    )
 
 
 @pytest.mark.django_db

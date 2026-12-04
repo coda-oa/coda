@@ -93,7 +93,7 @@ def test__contract_without_esac_id__issues_fragment__shows_substitution_warning(
 
     assert "Warnings (1)" in content
     assert "Data quality notes — these records are in the XML as they are:" in content
-    assert "No ESAC ID — the contract is exported with ESAC 'UNKNOWN'." in content
+    assert "No ESAC ID or opencostid — the contract is exported with ESAC 'UNKNOWN'." in content
     assert "Open contract" in content
     assert reverse("contracts:detail", kwargs={"pk": contract.pk}) in content
 

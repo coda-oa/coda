@@ -1,0 +1,31 @@
+{% extends "htmx_formset.html" %}
+{% block formset_rows %}
+    <table class="striped {{ table_classes }}">
+        <thead>
+            <tr>
+                <th>Name</th>
+                <th class="text-end">
+                    {% if add_button %}
+                        {% include "htmx_formset_add_button.html" %}
+                    {% endif %}
+                </th>
+            </tr>
+        </thead>
+        <tbody>
+            <style>
+                td {
+                    vertical-align: top;
+                }
+            </style>
+            {% for form in formset %}
+                {% with counter=forloop.counter %}
+                    <tr>
+                        {% for field in form.hidden_fields %}{{ field }}{% endfor %}
+                        <td>{{ form.name.value|default:"" }}</td>
+                        <td class="text-end">{% include "htmx_formset_remove_button.html" %}</td>
+                    </tr>
+                {% endwith %}
+            {% endfor %}
+        </tbody>
+    </table>
+{% endblock formset_rows %}

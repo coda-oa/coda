@@ -126,7 +126,7 @@ def test__searching_for_contract_with_esac__returns_matches_in_response(
 
 @pytest.mark.django_db
 @pytest.mark.usefixtures("logged_in")
-@pytest.mark.parametrize("link_type", ["ESAC", "OAI", "EZB"])
+@pytest.mark.parametrize("link_type", ["ESAC", "opencostid", "OAI", "EZB"])
 def test__searching_for_contract__matches_link_value_of_any_type(
     client: Client, link_type: str
 ) -> None:
@@ -148,7 +148,7 @@ def test__searching_for_contract__matches_link_value_of_any_type(
 @pytest.mark.usefixtures("logged_in")
 @pytest.mark.parametrize(
     ("matching_type", "prefix"),
-    [("ESAC", "esac"), ("OAI", "oai"), ("EZB", "ezb")],
+    [("ESAC", "esac"), ("opencostid", "opencostid"), ("OAI", "oai"), ("EZB", "ezb")],
 )
 def test__searching_for_contract_with_link_prefix__scopes_to_link_type(
     client: Client, matching_type: str, prefix: str
@@ -156,7 +156,7 @@ def test__searching_for_contract_with_link_prefix__scopes_to_link_type(
     matching_model = modelfactory.contract()
     other_model = modelfactory.contract()
     matching_type_obj, _ = ContractLinkType.objects.get_or_create(name=matching_type)
-    other_type_name = next(t for t in ("ESAC", "OAI", "EZB") if t != matching_type)
+    other_type_name = next(t for t in ("ESAC", "opencostid", "OAI", "EZB") if t != matching_type)
     other_type_obj, _ = ContractLinkType.objects.get_or_create(name=other_type_name)
     ContractLink.objects.create(
         contract=matching_model, type=matching_type_obj, value="shared-link-value"
