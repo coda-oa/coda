@@ -10,6 +10,7 @@ from django.views.generic import CreateView, DetailView, UpdateView
 from coda.apps.breadcrumbs.decorators import breadcrumb
 from coda.apps.invoices.forms import FundingSourceForm
 from coda.apps.invoices.models import FundingSource
+from coda.apps.row_cards import RowCard
 from coda.apps.views import SimpleSearchEntityListView
 
 
@@ -62,9 +63,15 @@ class FundingSourceListView(
     model = FundingSource
     entity_name = "Funding Sources"
     entity_create_url = "invoices:fundingsource_create"
-    entity_list_item_template = "invoices/fundingsources/list.html"
     use_generic_entity_filter = True
     ordering = ["name"]
+
+    def build_row(self, entity: FundingSource) -> RowCard:
+        return RowCard(
+            entity=entity,
+            title=entity.name,
+            actions_template="invoices/fundingsources/partials/list_row.html#actions",
+        )
 
     def get_base_queryset(self, request: HttpRequest) -> QuerySet[FundingSource]:
         return FundingSource.objects.filter(type="budget")

@@ -1,0 +1,27 @@
+{% partialdef badges %}
+    {% include "partials/status_pill.html" with pill_text="Archived" pill_tone="archived" %}
+{% endpartialdef %}
+{% partialdef actions %}
+    <a href="{% url 'institutions:edit' pk=entity.id %}" class="button">Edit</a>
+    {% if entity.archived_at %}
+        <button type="button"
+                class="outline success"
+                hx-get="{% url 'institutions:request_restore' pk=entity.id %}"
+                hx-target="body"
+                hx-swap="beforeend"
+                hx-push-url="false">Restore</button>
+    {% else %}
+        <button type="button"
+                class="secondary"
+                hx-get="{% url 'institutions:request_set_successor' pk=entity.id %}"
+                hx-target="body"
+                hx-swap="beforeend"
+                hx-push-url="false">Archive</button>
+        <button type="button"
+                class="danger"
+                hx-get="{% url 'institutions:request_delete' pk=entity.id %}"
+                hx-target="body"
+                hx-swap="beforeend"
+                hx-push-url="false">Delete</button>
+    {% endif %}
+{% endpartialdef %}

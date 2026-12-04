@@ -23,6 +23,7 @@ from coda.apps.publications.forms import (
 from coda.apps.publications.repositories import vocabulary_repository
 from coda.apps.publications.services import vocabularies
 from coda.apps.publications.services.vocabularies import build_concept_trees
+from coda.apps.row_cards import RowCard
 from coda.apps.views import EntityListView
 from coda.domain.vocabulary import (
     LimitedVocabulary,
@@ -54,7 +55,13 @@ def _apply_disallowed(concept_ids: list[str], vocabulary: LimitedVocabulary) -> 
 @breadcrumb("Vocabularies")
 class VocabularyListView(LoginRequiredMixin, EntityListView[VocabularyProtocol]):
     entity_name = "Vocabularies"
-    entity_list_item_template = "publications/vocabulary_list_item.html"
+
+    def build_row(self, entity: VocabularyProtocol) -> RowCard:
+        return RowCard(
+            entity=entity,
+            title=f"{entity.name} {entity.version}",
+            actions_template="publications/partials/list_row.html#actions",
+        )
 
     def get_entities(self, request: HttpRequest) -> Sequence[VocabularyProtocol]:
         return vocabulary_repository.all()

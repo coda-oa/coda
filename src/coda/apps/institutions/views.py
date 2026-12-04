@@ -21,6 +21,7 @@ from coda.apps.institutions import repository, services
 from coda.apps.institutions.forms import InstitutionForm, InstitutionLinkForm
 from coda.apps.institutions.models import Institution, InstitutionLink, InstitutionLinkType
 from coda.apps.preferences.models import GlobalPreferences
+from coda.apps.row_cards import RowCard, row_property
 from coda.apps.views import SimpleSearchEntityListView
 
 INSTITUTION_IMPORT_VIEW_URL = "institutions:import_view"
@@ -73,7 +74,6 @@ class InstitutionListView(LoginRequiredMixin, SimpleSearchEntityListView[Institu
     model = Institution
     template_name = "institutions/institution_list.html"
     entity_name = "Organization Structure"
-    entity_list_item_template = "institutions/institution_list_item.html"
     entity_create_url = "institutions:create"
     use_generic_entity_filter = True
     entity_filter_extra_template = "partials/archived_filter_checkbox.html"
@@ -85,8 +85,35 @@ class InstitutionListView(LoginRequiredMixin, SimpleSearchEntityListView[Institu
 
         qs = repository.search(
             name=search_term if search_term else None, include_archived=include_archived
-        )
+        ).prefetch_related("links__type")
         return DomainQuerySet(qs, lambda x: x)
+
+    def build_row(self, entity: Institution) -> RowCard:
+        parent = entity.parent
+        return RowCard(
+            entity=entity,
+            title=entity.name,
+            url=reverse("institutions:detail", kwargs={"pk": entity.pk}),
+            badges_template=(
+                "institutions/partials/list_row.html#badges" if entity.archived_at else ""
+            ),
+            actions_template="institutions/partials/list_row.html#actions",
+            properties=(
+                row_property("Status", "Archived" if entity.archived_at else "Active"),
+                row_property(
+                    "Parent",
+                    parent.name if parent else "—",
+                    url=reverse("institutions:detail", kwargs={"pk": parent.pk}) if parent else "",
+                ),
+                row_property("Internal ID", entity.internal_id or "—"),
+                row_property(
+                    "Affiliation",
+                    template="institutions/partials/affiliation_toggle.html",
+                ),
+            ),
+            identifiers=entity.links.all(),
+            identifiers_title="Identifiers",
+        )
 
     def get_context_data(self, **kwargs: Any) -> dict[str, Any]:
         return super().get_context_data(**kwargs) | {

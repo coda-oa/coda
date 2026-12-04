@@ -1,0 +1,113 @@
+{# djlint:off H021 #}
+{% comment %}
+The only row-card renderer. Consumers pass a `row` matching the fixed
+interface in `coda.apps.row_cards.RowCard`; they never assemble the card shell.
+
+Accepted row keys:
+  entity, title, url, title_template, title_icon_template, badges_template,
+  actions_template, meta_template, properties, identifiers, identifiers_title,
+  sections, labels.
+
+Hook templates may only render inside their assigned slot. They must not
+replace the article, heading, property list, or section wrappers.
+{% endcomment %}
+{% partialdef property %}
+    <div class="row-card__prop">
+        <dt>{{ prop.label }}</dt>
+        <dd>
+            {% if prop.template %}
+                {% include prop.template with entity=row.entity row=row prop=prop extra=prop.extra %}
+            {% elif prop.url %}
+                <a href="{{ prop.url }}">{{ prop.value }}</a>
+            {% else %}
+                {{ prop.value }}
+            {% endif %}
+        </dd>
+    </div>
+{% endpartialdef %}
+{% partialdef identifiers %}
+    <section class="row-card__ids">
+        {% if row.identifiers_title %}<h3 class="row-card__ids-title">{{ row.identifiers_title }}</h3>{% endif %}
+        <div class="row-card__chips">
+            {% for link in row.identifiers %}
+                <span class="row-card__chip">
+                    <span class="row-card__chip-type">{{ link.type.name }}</span>
+                    <span>{{ link.value }}</span>
+                </span>
+            {% empty %}
+                <span class="row-card__muted">No identifiers assigned.</span>
+            {% endfor %}
+        </div>
+    </section>
+{% endpartialdef %}
+{% partialdef section %}
+    <section class="row-card__section">
+        <h3 class="row-card__section-title">{{ section.title }}</h3>
+        <p class="row-card__section-value text-ellipsis{% if section.muted %} row-card__muted{% endif %}"
+           title="{{ section.value }}">{{ section.value }}</p>
+    </section>
+{% endpartialdef %}
+{% partialdef labels %}
+    {% if row.labels %}
+        <section class="row-card__ids row-card__labels">
+            <div class="row-card__chips">
+                {% for label in row.labels %}
+                    <a class="row-card__label" href="{{ label.url }}">
+                        <small class="label pill"
+                               style="--label-bg-color: {{ label.hexcolor }};
+                                      --label-border-color: {{ label.hexcolor }}">{{ label.name }}</small>
+                    </a>
+                {% endfor %}
+            </div>
+        </section>
+    {% endif %}
+{% endpartialdef %}
+{% partialdef card %}
+    <article class="row-card">
+        <div class="row-card__heading">
+            <div class="row-card__identity">
+                {% if row.title_template %}
+                    {% include row.title_template with entity=row.entity row=row %}
+                {% else %}
+                    <div class="row-card__title-row">
+                        {% if row.title_icon_template %}
+                            {% include row.title_icon_template with entity=row.entity row=row %}
+                        {% endif %}
+                        <div class="row-card__title-block">
+                            <h2 class="row-card__title">
+                                {% if row.url %}<a href="{{ row.url }}">{{ row.title }}</a>{% else %}{{ row.title }}{% endif %}
+                            </h2>
+                        </div>
+                    </div>
+                {% endif %}
+                {% if row.badges_template %}
+                    {% include row.badges_template with entity=row.entity row=row %}
+                {% endif %}
+            </div>
+            <div class="row-card__actions">
+                {% if row.actions_template %}
+                    {% include row.actions_template with entity=row.entity row=row %}
+                {% endif %}
+            </div>
+        </div>
+        {% if row.meta_template %}
+            {% include row.meta_template with entity=row.entity row=row %}
+        {% endif %}
+        {% if row.properties %}
+            <dl class="row-card__props">
+                {% for prop in row.properties %}
+                    {% partial property %}
+                {% endfor %}
+            </dl>
+        {% endif %}
+        {% if row.identifiers is not None and row.identifiers != "" %}
+            {% partial identifiers %}
+        {% endif %}
+        {% if row.sections %}
+            {% for section in row.sections %}
+                {% partial section %}
+            {% endfor %}
+        {% endif %}
+        {% partial labels %}
+    </article>
+{% endpartialdef %}

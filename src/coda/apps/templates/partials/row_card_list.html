@@ -1,0 +1,11 @@
+{% comment %}
+Reusable row-card list wrapper. Views provide `rows` matching the fixed
+`RowCard` interface.
+{% endcomment %}
+<section aria-label="{{ entity_name }} list">
+    <ul class="undecorated row-card-list">
+        {% for row in rows %}
+            <li>{% include "partials/row_card.html#card" with row=row %}</li>
+        {% endfor %}
+    </ul>
+</section>

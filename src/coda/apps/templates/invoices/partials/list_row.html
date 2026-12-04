@@ -1,0 +1,19 @@
+{% load static %}
+{% partialdef badges %}
+    <a data-tooltip="This invoice has warnings!">
+        <img src="{% static 'assets/exclamation.svg' %}"
+             alt="This invoice has warnings!"
+             height="auto"
+             width="auto"
+             class="mb-0_5">
+    </a>
+{% endpartialdef %}
+{% partialdef actions %}
+    {% if entity.status.name == "Unpaid" %}
+        {% include "partials/status_pill.html" with pill_text="Open" pill_tone="open" %}
+    {% elif entity.status.name == "Paid" %}
+        {% include "partials/status_pill.html" with pill_text="Paid" pill_tone="approved" %}
+    {% elif entity.status.name == "Rejected" %}
+        {% include "partials/status_pill.html" with pill_text="Rejected" pill_tone="rejected" %}
+    {% endif %}
+{% endpartialdef %}

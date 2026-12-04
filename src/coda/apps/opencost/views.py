@@ -41,6 +41,7 @@ from coda.apps.opencost.report_service import (
     regenerate_report as regenerate_report_service,
 )
 from coda.apps.opencost.transformers import MissingEntityError
+from coda.apps.row_cards import RowCard, row_property
 from coda.apps.views import SimpleSearchEntityListView
 from coda.contexts.exports.dto.filters import ExportFiltersDto
 
@@ -66,12 +67,31 @@ class ReportListView(
     model = OpenCostReport
     paginate_by = 20
     entity_name = "openCost Reports"
-    entity_list_item_template = "opencost/report_list_item.html"
     use_generic_entity_filter = True
     search_fields = ["title"]  # noqa: RUF012
     search_placeholder = "Search by report title"
     entity_create_url = "opencost:generate"
     ordering = ["-generated_at"]  # noqa: RUF012
+
+    def build_row(self, entity: OpenCostReport) -> RowCard:
+        return RowCard(
+            entity=entity,
+            title=entity.title,
+            url=reverse("opencost:detail", kwargs={"report_id": entity.pk}),
+            badges_template=(
+                "opencost/partials/list_row.html#badges" if entity.has_issues() else ""
+            ),
+            actions_template="opencost/partials/list_row.html#actions",
+            properties=(
+                row_property("Generated", entity.generated_at),
+                row_property(
+                    "Period",
+                    f"{entity.period_start} to {entity.period_end}",
+                ),
+                row_property("Publications", getattr(entity, "publications_count", 0)),
+                row_property("Contracts", getattr(entity, "contracts_count", 0)),
+            ),
+        )
 
     def filter_queryset(
         self, queryset: QuerySet[OpenCostReport], request: HttpRequest

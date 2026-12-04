@@ -30,6 +30,7 @@ from coda.apps.listfilters import (
     ListRegionMixin,
 )
 from coda.apps.preferences.models import GlobalPreferences
+from coda.apps.row_cards import RowCard, row_property
 from coda.apps.views import EntityListView
 from coda.contexts.finance.dto.edit_position_dtos import DEFAULT_TAX_RATE_PERCENTAGE
 from coda.contexts.finance.services import invoice_service
@@ -93,16 +94,40 @@ def get_contract_list_context() -> dict[str, Any]:
 class _InvoiceListBaseView(LoginRequiredMixin, EntityListView[InvoiceListItem]):
     paginate_by = 20
     entity_name = "Invoices"
-    entity_list_item_template = "invoices/invoice_list_item.html"
+    home_currency: Currency
+
+    def build_row(self, entity: InvoiceListItem) -> RowCard:
+        has_warning = (
+            entity.total.currency.code != self.home_currency.code
+            and not entity.conversions
+            or entity.has_invalid_contract_years
+        )
+        return RowCard(
+            entity=entity,
+            title=f"Invoice: {entity.number}",
+            url=entity.url,
+            badges_template="invoices/partials/list_row.html#badges" if has_warning else "",
+            actions_template="invoices/partials/list_row.html#actions",
+            properties=(
+                row_property("Invoice date", entity.date),
+                row_property("Creditor", entity.creditor_name),
+                row_property(
+                    "Total",
+                    f"{entity.total.amount} {entity.total.currency.code}",
+                ),
+                row_property("External ID", entity.external_invoice_id or "—"),
+            ),
+        )
 
     def get_context_data(self, **kwargs: Any) -> dict[str, Any]:
+        self.home_currency = GlobalPreferences.get_home_currency()
         ctx = super().get_context_data(**kwargs)
         ctx.update(funding_source_options_context())
         ctx["query"] = self.request.GET.get("search_term", "")
         if self.request.GET:
             ctx["no_results_message"] = "No invoices match the selected filters."
             ctx["no_results_clear_url"] = reverse("invoices:list")
-        ctx["home_currency"] = GlobalPreferences.get_home_currency()
+        ctx["home_currency"] = self.home_currency
         ctx.update(get_contract_list_context())
         filter_form = InvoiceListFilterForm(
             self.request.GET,

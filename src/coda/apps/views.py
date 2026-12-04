@@ -1,4 +1,4 @@
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 from typing import Any, ClassVar, Generic, TypeVar, cast
 
 from django.core.exceptions import PermissionDenied
@@ -10,6 +10,7 @@ from django.views.decorators.http import require_GET
 from django.views.generic import TemplateView
 
 from coda.apps.domainqueryset import DomainQuerySet
+from coda.apps.row_cards import RowCard
 from coda.apps.search import SearchFieldAliases, build_search_filter
 from coda.apps.version import (
     check_update as check_version_update,
@@ -53,8 +54,6 @@ class EntityListView(Generic[EntityType], TemplateView):
     paginate_by = 10
     entity_name: str
     entity_create_url: str = ""
-    entity_list_item_template: str
-    entity_list_layout_classes: str = ""
     use_generic_entity_filter: bool = False
     entity_filter_extra_template: str = ""
     entity_filter_helper_template: str = ""
@@ -64,22 +63,28 @@ class EntityListView(Generic[EntityType], TemplateView):
     def get_entities(self, request: HttpRequest) -> Sequence[EntityType]:
         raise NotImplementedError
 
+    def build_row(self, entity: EntityType) -> RowCard:
+        raise NotImplementedError
+
+    def build_rows(self, entities: Iterable[EntityType]) -> list[RowCard]:
+        return [self.build_row(entity) for entity in entities]
+
     def get_context_data(self, **kwargs: Any) -> dict[str, Any]:
         paginator = Paginator(self.get_entities(self.request), per_page=self.paginate_by)
         page = paginator.get_page(self.request.GET.get("page"))
 
+        entities = page.object_list
         return {
             "entity_name": self.entity_name,
             "entity_create_url": self.entity_create_url,
-            "entity_list_item_template": self.entity_list_item_template,
-            "entity_list_layout_classes": self.entity_list_layout_classes,
             "use_generic_entity_filter": self.use_generic_entity_filter,
             "entity_filter_extra_template": self.entity_filter_extra_template,
             "entity_filter_helper_template": self.entity_filter_helper_template,
             "no_results_message": self.no_results_message,
             "no_results_clear_url": self.no_results_clear_url,
             "query": self.request.GET.get("query", ""),
-            "entities": page.object_list,
+            "entities": entities,
+            "rows": self.build_rows(entities),
             "page_obj": page,
             "search_placeholder": self.search_placeholder,
         }

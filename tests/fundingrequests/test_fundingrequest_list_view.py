@@ -1,7 +1,9 @@
 from datetime import date
 from typing import Any, cast
+from urllib.parse import urlsplit
 
 import pytest
+from django.http import QueryDict
 from django.template.response import TemplateResponse
 from django.test import Client
 from django.test.html import Element, parse_html
@@ -156,6 +158,28 @@ def test__label_pill__link_points_at_filtered_list(client: Client) -> None:
     for pill in pills:
         href = dict(pill.attributes).get("href") or ""
         assert href.startswith(reverse("fundingrequests:list"))
+
+
+@pytest.mark.django_db
+@pytest.mark.usefixtures("logged_in")
+def test__row_label_link__keeps_active_filters(client: Client) -> None:
+    label = label_create("Row Label", Color())
+    label_attach(modelfactory.fundingrequest(title="Filtered label paper"), label)
+
+    response = goto_list_page(client, {"search_term": "Filtered", "sort_by": "alphabetical"})
+    dom = parse_html(response.content.decode())
+    row_links = [
+        dict(element.attributes).get("href", "")
+        for element in walk(dom)
+        if element.name == "a"
+        and "row-card__label" in (dict(element.attributes).get("class") or "")
+    ]
+
+    assert len(row_links) == 1
+    params = QueryDict(urlsplit(row_links[0]).query)
+    assert params["search_term"] == "Filtered"
+    assert params["sort_by"] == "alphabetical"
+    assert params.getlist("labels") == [str(label.pk)]
 
 
 @pytest.mark.django_db
