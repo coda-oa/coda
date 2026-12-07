@@ -2,8 +2,12 @@ from collections.abc import Iterable, Sequence
 
 from django.db import transaction
 
-from coda.apps.contracts import django_mapper
-from coda.apps.contracts.mappers import ContractDomainMapper
+from coda.apps.contracts.mappers import (
+    ContractDomainMapper,
+    as_django_model,
+    synchronize_relationships,
+    synchronize_relationships_bulk,
+)
 from coda.apps.contracts.models import Contract as ContractModel
 from coda.apps.domainqueryset import DomainQuerySet
 from coda.apps.reporting import factcache
@@ -60,9 +64,9 @@ def create(contract: Contract) -> ContractId:
     if contract.id:
         raise ContractAlreadyExists(contract.id)
 
-    contract_model = django_mapper.as_django_model(contract)
+    contract_model = as_django_model(contract)
     contract_model.save()
-    django_mapper.synchronize_relationships(contract, contract_model)
+    synchronize_relationships(contract, contract_model)
     contract_model.save()
     return ContractId(contract_model.pk)
 
@@ -85,9 +89,9 @@ def create_many(contracts: Iterable[Contract]) -> list[Contract]:
     if not contracts:
         return []
 
-    models = [django_mapper.as_django_model(contract) for contract in contracts]
+    models = [as_django_model(contract) for contract in contracts]
     models = ContractModel.objects.bulk_create(models)
-    django_mapper.synchronize_relationships_bulk(contracts, models)
+    synchronize_relationships_bulk(contracts, models)
 
     # bulk_create bypasses post_save; the statistics fact cache needs the
     # explicit bump (see factcache_signals).
@@ -100,8 +104,8 @@ def update(contract: Contract) -> None:
     if not contract.id:
         raise UnsavedContract(contract)
 
-    contract_model = django_mapper.as_django_model(contract)
-    django_mapper.synchronize_relationships(contract, contract_model)
+    contract_model = as_django_model(contract)
+    synchronize_relationships(contract, contract_model)
     contract_model.save()
 
 

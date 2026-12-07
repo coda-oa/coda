@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 from typing import TypedDict, cast
 
 from django.db.models import Model, Prefetch, QuerySet
@@ -71,7 +73,7 @@ class InvoiceDomainMapper:
 
 class PositionDomainMapper:
     @staticmethod
-    def prefetch[_T: Model](qs: QuerySet[_T], prefix: str = "") -> QuerySet[_T]:
+    def prefetch[T: Model](qs: QuerySet[T], prefix: str = "") -> QuerySet[T]:
         if prefix:
             qs = qs.prefetch_related(
                 Prefetch(prefix, PositionModel.objects.select_related("contract"))
@@ -107,7 +109,7 @@ class PositionDomainMapper:
 
 class FundingSourceDomainMapper:
     @staticmethod
-    def prefetch[_T: Model](qs: QuerySet[_T], prefix: str = "") -> QuerySet[_T]:
+    def prefetch[T: Model](qs: QuerySet[T], prefix: str = "") -> QuerySet[T]:
         return qs.select_related(prefixed(prefix, "institution"))
 
     @staticmethod
@@ -124,7 +126,7 @@ class FundingSourceDomainMapper:
         raise ValueError("Invalid model type")
 
 
-def _extract_common_position_args(position: PositionModel) -> "_CommonPositionArgs":
+def _extract_common_position_args(position: PositionModel) -> _CommonPositionArgs:
     return {
         "cost": Money(position.cost_amount, Currency[position.cost_currency]),
         "tax_rate": TaxRate(position.tax_rate),

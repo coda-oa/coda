@@ -1,12 +1,5 @@
-from typing import TypedDict, cast
-
-
-from coda.apps.contracts.mappers import ContractDomainMapper
 from coda.apps.invoices import models as invoice_models
 from coda.domain.author import InstitutionId
-from coda.domain.contract import ContractYear
-from coda.domain.finance import invoice_positions
-from coda.domain.finance.costtypes import ContractCostType, PublicationCostType
 from coda.domain.finance.funding_sources import Budget, FundingSource, SplitSource
 from coda.domain.finance.invoice import (
     FundingSourceId,
@@ -17,12 +10,8 @@ from coda.domain.finance.invoice_positions import (
     FreeItem,
     FundingAssignment,
     Position,
-    PositionItemType,
     PublicationItem,
 )
-from coda.domain.finance.taxrate import TaxRate
-from coda.domain.money import Currency, Money
-from coda.domain.publication import PublicationId
 
 
 def as_django_model(invoice: Invoice) -> invoice_models.Invoice:
@@ -78,12 +67,6 @@ def _as_position_django_model(
             raise ValueError("Invalid position item")
 
 
-class _CommonPositionArgs(TypedDict):
-    cost: Money
-    tax_rate: TaxRate
-    external_position_id: str
-
-
 def synchronize_relationships(invoice: Invoice, invoice_model: invoice_models.Invoice) -> None:
     """Synchronize relationships (positions and conversions) between domain object and model."""
     invoice_model.positions.all().delete()
@@ -110,19 +93,6 @@ def synchronize_relationships(invoice: Invoice, invoice_model: invoice_models.In
         for funding in position.funding_assignments()
     ]
     invoice_models.FundingAssignment.objects.bulk_create(funding_assignments)
-
-
-def as_domain_funding_source(model: invoice_models.FundingSource) -> FundingSource:
-    if model.type == "budget":
-        return Budget(FundingSourceId(model.pk), model.name)
-    elif model.type == "institution":
-        assert model.institution is not None
-        return SplitSource(
-            FundingSourceId(model.pk),
-            cast(InstitutionId, model.institution.pk),
-            model.institution.name,
-        )
-    raise ValueError("Invalid model type")
 
 
 def _resolve_institution_funding_sources(
@@ -169,45 +139,6 @@ def _funding_source_id(
         return fs.id
     elif isinstance(fs, SplitSource):
         return lookup[fs.institution]
-
-
-def _as_position_domain_object(position: invoice_models.Position) -> Position:
-    """Convert PositionModel to position domain object."""
-    item = _get_item_from_position_model(position)
-    common_args = _extract_common_position_args(position)
-    _position = invoice_positions.create(item=item, **common_args)
-
-    for funding in position.funding_assignments.all():
-        _position.assign_funding(
-            as_domain_funding_source(funding.funding_source) if funding.funding_source else None,
-            funding.amount,
-        )
-
-    return _position
-
-
-def _extract_common_position_args(position: invoice_models.Position) -> _CommonPositionArgs:
-    """Extract common position arguments from PositionModel."""
-    return {
-        "cost": Money(position.cost_amount, Currency[position.cost_currency]),
-        "tax_rate": TaxRate(position.tax_rate),
-        "external_position_id": position.external_position_id,
-    }
-
-
-def _get_item_from_position_model(position: invoice_models.Position) -> PositionItemType:
-    """Extract item from PositionModel."""
-    if position.contract and position.contract_year:
-        contract = ContractDomainMapper.map(position.contract)
-        return ContractItem(
-            ContractYear(position.contract_year, contract), ContractCostType(position.cost_type)
-        )
-    elif position.publication:
-        return PublicationItem(
-            PublicationId(position.publication.pk), PublicationCostType(position.cost_type)
-        )
-    else:
-        return FreeItem(position.description, PublicationCostType(position.cost_type))
 
 
 def synchronize_relationships_bulk(

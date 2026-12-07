@@ -4,8 +4,12 @@ from django.db import transaction
 from django.db.models import QuerySet
 
 from coda.apps.domainqueryset import DomainQuerySet
-from coda.apps.invoices import mapper as invoice_mapper
-from coda.apps.invoices.mappers._domain import InvoiceDomainMapper
+from coda.apps.invoices.mappers import (
+    InvoiceDomainMapper,
+    as_django_model,
+    synchronize_relationships,
+    synchronize_relationships_bulk,
+)
 from coda.apps.invoices.models import Invoice as InvoiceModel
 from coda.apps.reporting import factcache
 from coda.domain.finance.invoice import CreditorId, Invoice, InvoiceId
@@ -53,9 +57,9 @@ def create(invoice: Invoice) -> InvoiceId:
     if invoice.id:
         raise InvoiceAlreadyExists(invoice.id)
 
-    invoice_model = invoice_mapper.as_django_model(invoice)
+    invoice_model = as_django_model(invoice)
     invoice_model.save()
-    invoice_mapper.synchronize_relationships(invoice, invoice_model)
+    synchronize_relationships(invoice, invoice_model)
 
     return InvoiceId(invoice_model.pk)
 
@@ -66,12 +70,10 @@ def create_many(invoices: Iterable[Invoice]) -> list[InvoiceId]:
     invoices_list = list(invoices)
 
     # Bulk create invoice records
-    models = InvoiceModel.objects.bulk_create(
-        invoice_mapper.as_django_model(invoice) for invoice in invoices_list
-    )
+    models = InvoiceModel.objects.bulk_create(as_django_model(invoice) for invoice in invoices_list)
 
     # Use optimized bulk relationship synchronization (3 queries instead of 5N)
-    invoice_mapper.synchronize_relationships_bulk(invoices_list, models)
+    synchronize_relationships_bulk(invoices_list, models)
 
     # bulk_create bypasses post_save, so the statistics fact cache learns
     # about the new invoices only through this explicit bump (see
@@ -85,8 +87,8 @@ def update(invoice: Invoice) -> None:
     if not invoice.id:
         raise UnsavedInvoice(invoice)
 
-    invoice_model = invoice_mapper.as_django_model(invoice)
-    invoice_mapper.synchronize_relationships(invoice, invoice_model)
+    invoice_model = as_django_model(invoice)
+    synchronize_relationships(invoice, invoice_model)
     invoice_model.save()
 
 

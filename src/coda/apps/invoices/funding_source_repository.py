@@ -1,16 +1,12 @@
 from collections.abc import Iterable
-from typing import Any, Protocol, TypeVar, cast
+from typing import Any, Protocol, cast
 
-
-from coda.apps.invoices import mapper as invoice_mapper
+from coda.apps.invoices import mappers
 from coda.apps.invoices.models import FundingSource as FundingSourceModel
 from coda.domain.author import InstitutionId
 from coda.domain.finance.funding_sources import Budget, FundingSource, SplitSource
 from coda.domain.finance.invoice import FundingSourceId
 from coda.domain.string import NonEmptyStr
-
-K = TypeVar("K")  # Lookup key type
-T = TypeVar("T", Budget, SplitSource)  # Source type
 
 
 class FundingSourceStrategy(Protocol):
@@ -61,7 +57,7 @@ def get_by_id(id: FundingSourceId) -> FundingSource:
     except FundingSourceModel.DoesNotExist as e:
         raise FundingSourceNotFound(id) from e
 
-    return invoice_mapper.as_domain_funding_source(model)
+    return mappers.FundingSourceDomainMapper.map(model)
 
 
 def get_by_institution(id: InstitutionId) -> SplitSource:
@@ -79,7 +75,7 @@ def get_by_name(name: str) -> FundingSource:
     except FundingSourceModel.DoesNotExist as e:
         raise FundingSourceNotFound(name=name) from e
 
-    return invoice_mapper.as_domain_funding_source(model)
+    return mappers.FundingSourceDomainMapper.map(model)
 
 
 def create(source: FundingSource) -> FundingSourceId:
@@ -147,7 +143,7 @@ class InstitutionStrategy:
         )
 
 
-def _bulk_create_deduplicated(
+def _bulk_create_deduplicated[T: (Budget, SplitSource)](
     indexed_items: list[tuple[int, T]],
     result: list[FundingSourceId | None],
     strategy: type[FundingSourceStrategy],
