@@ -4,60 +4,18 @@ from collections.abc import Iterable
 from typing import Any
 
 from coda.apps.fundingrequests import models as fundingrequest_models
-from coda.apps.publications.mappers import PublicationDomainMapper
 from coda.domain.fundingrequest import (
     AnyFundingRequest,
     ExternalFunding,
-    FilledContact,
-    FundingOrganizationId,
-    FundingRequest,
     FundingRequestContact,
     FundingRequestId,
-    NoContact,
     Payment,
-    PaymentMethod,
     Review,
 )
 from coda.domain.fundingrequest.identity import PublicFundingRequestId
 from coda.domain.fundingrequest.review import ReviewResult
 from coda.domain.money import Currency, Money
 from coda.domain.publication import PublicationId
-from coda.domain.string import NonEmptyStr
-
-
-def as_domain_object(model: fundingrequest_models.FundingRequest) -> AnyFundingRequest:
-    """Convert FundingRequestModel to domain object."""
-    fr_id = FundingRequestId(model.pk)
-    review = _as_review_domain_object(getattr(model, "review", None), fr_id)
-
-    fr = FundingRequest(
-        id=fr_id,
-        request_id=PublicFundingRequestId.from_str(model.request_id),
-        publication=PublicationDomainMapper.map(model.publication),
-        extra_contact=(
-            FilledContact(NonEmptyStr(model.extra_contact.name), model.extra_contact.email)
-            if model.extra_contact
-            else NoContact
-        ),
-        estimated_cost=Payment(
-            amount=Money(model.estimated_cost, Currency.from_code(model.estimated_cost_currency)),
-            method=PaymentMethod(model.payment_method),
-            external_costsplitting=model.external_costsplitting,
-        ),
-        external_funding=[
-            ExternalFunding(
-                organization=FundingOrganizationId(ef.organization_id),
-                project_id=NonEmptyStr(ef.project_id),
-                project_name=ef.project_name,
-            )
-            for ef in model.external_funding.all()
-        ],
-        request_remarks=model.request_remarks,
-        review=review,
-        legacy_request_id=model.legacy_request_id,
-    )
-
-    return fr
 
 
 def as_django_model(fundingrequest: AnyFundingRequest) -> fundingrequest_models.FundingRequest:

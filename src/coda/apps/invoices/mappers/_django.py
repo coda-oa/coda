@@ -1,6 +1,5 @@
 from typing import TypedDict, cast
 
-
 from coda.apps.contracts.mappers import ContractDomainMapper
 from coda.apps.invoices import models as invoice_models
 from coda.domain.author import InstitutionId
