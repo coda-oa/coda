@@ -1,0 +1,11 @@
+<label class="row-card__toggle"
+       for="id-institution-selectable-{{ entity.id }}">
+    <input type="checkbox"
+           role="switch"
+           id="id-institution-selectable-{{ entity.id }}"
+           name="institution-selectable"
+           hx-post="{% url 'institutions:toggle_selectable' pk=entity.id %}"
+           hx-swap="none"
+           {% if not entity.virtual %}checked{% endif %}>
+    <span>Usable as author affiliation</span>
+</label>

@@ -224,6 +224,7 @@ class FundingRequestListItem:
     publishing_entity_type: Literal["Journal", "Publisher"]
     publishing_entity_name: str
     publishing_entity_url: str
+    created_at: datetime.date
     updated_at: datetime.date
     labels: Iterable[Any]  # Django Label QuerySet (avoid circular import)
     status: str  # ReviewResult value

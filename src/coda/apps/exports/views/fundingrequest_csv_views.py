@@ -33,6 +33,7 @@ from coda.apps.exports.services.fundingrequest_csv.export_service import (
     export_fundingrequests_to_csv,
 )
 from coda.apps.exports.views.responses import stored_artifact_response
+from coda.apps.row_cards import RowCard, row_property
 from coda.apps.search import build_search_filter
 from coda.apps.views import SimpleSearchEntityListView
 from coda.contexts.exports.dto.filters import ExportFiltersDto
@@ -64,10 +65,25 @@ class FundingRequestCSVExportListView(
     ordering = ["-created_at"]  # noqa: RUF012
     entity_name = "Funding Request CSV Export"
     search_fields = ["name"]  # noqa: RUF012
-    entity_list_item_template = "export/fundingrequest_csv_list_item.html"
     search_placeholder = "Search exports..."
     entity_create_url = FUNDINGREQUESTS_CSV_CREATE_URL
     use_generic_entity_filter = True
+
+    def build_row(self, entity: FundingRequestCSVExport) -> RowCard:
+        return RowCard(
+            entity=entity,
+            title=entity.name,
+            url=reverse("exports:fundingrequests_csv_detail", kwargs={"pk": entity.pk}),
+            actions_template="export/partials/list_row.html#actions",
+            properties=(
+                row_property("Generated", entity.created_at),
+                row_property(
+                    "Period",
+                    f"{entity.filters.get('period_start')} to {entity.filters.get('period_end')}",
+                ),
+                row_property("Number of records", entity.record_count),
+            ),
+        )
 
     def get_entities(self, request: HttpRequest) -> Sequence[FundingRequestCSVExport]:
         search_term = request.GET.get("query", "").strip()

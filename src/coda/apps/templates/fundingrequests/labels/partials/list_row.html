@@ -1,0 +1,15 @@
+{# djlint:off H021 #}
+{% partialdef title %}
+    <span class="label"
+          style="--label-bg-color: {{ entity.hexcolor }};
+                 --label-border-color: {{ entity.hexcolor }}">{{ entity.name }}</span>
+{% endpartialdef %}
+{% partialdef actions %}
+    <a href="{% url "fundingrequests:label_update" pk=entity.pk %}"
+       class="button secondary">Edit</a>
+    <button type="button"
+            class="danger"
+            hx-delete="{% url "fundingrequests:label_delete" pk=entity.pk %}"
+            hx-target="closest article"
+            hx-swap="delete">Delete</button>
+{% endpartialdef %}
