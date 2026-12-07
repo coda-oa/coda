@@ -34,7 +34,7 @@ class FundingRequestDomainMapper:
     @staticmethod
     def map(model: FundingRequestModel) -> AnyFundingRequest:
         fr_id = FundingRequestId(model.pk)
-        review = _map_review(getattr(model, "review", None), fr_id)
+        review = ReviewDomainMapper.map(getattr(model, "review", None), fr_id)
 
         return FundingRequest(
             id=fr_id,
@@ -66,17 +66,19 @@ class FundingRequestDomainMapper:
         )
 
 
-def _map_review(model: FundingRequestReviewModel | None, fr_id: FundingRequestId) -> Review:
-    if not model:
-        return Review(fr_id)
+class ReviewDomainMapper:
+    @staticmethod
+    def map(model: FundingRequestReviewModel | None, fr_id: FundingRequestId) -> Review:
+        if not model:
+            return Review(fr_id)
 
-    review_result = ReviewResult.of(model.review_result)
-    return Review(
-        fr_id,
-        decided_funding=Money(
-            model.decided_funding_amount or 0,
-            Currency.from_code(model.decided_funding_currency or "EUR"),
-        ),
-        remarks=model.remarks,
-        result=review_result,
-    )
+        review_result = ReviewResult.of(model.review_result)
+        return Review(
+            fr_id,
+            decided_funding=Money(
+                model.decided_funding_amount or 0,
+                Currency.from_code(model.decided_funding_currency or "EUR"),
+            ),
+            remarks=model.remarks,
+            result=review_result,
+        )

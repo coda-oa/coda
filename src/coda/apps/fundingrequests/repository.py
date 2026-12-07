@@ -6,19 +6,17 @@ from django.db import transaction
 from coda.apps.domainqueryset import DomainQuerySet
 from coda.apps.fundingrequests.mappers import (
     FundingRequestDomainMapper,
+    ReviewDomainMapper,
     as_django_model,
     create_bulk_contact_models_and_map,
     create_bulk_external_funding_models,
     create_bulk_models,
+    create_review_model,
+    synchronize_contact,
+    synchronize_external_funding,
     synchronize_relationships,
     update_payment_fields,
-)
-from coda.apps.fundingrequests.mappers._django import (
-    _as_review_domain_object,
-    _create_review_model,
-    _synchronize_contact,
-    _synchronize_external_funding,
-    _update_review_model,
+    update_review_model,
 )
 from coda.apps.fundingrequests.models import ExternalFunding as ExternalFundingModel
 from coda.apps.fundingrequests.models import FundingOrganization, FundingRequestReview
@@ -73,7 +71,7 @@ def _save(fundingrequest: AnyFundingRequest) -> FundingRequestModel:
 def create_many(fundingrequests: Iterable[AnyFundingRequest]) -> Iterable[FundingRequestId]:
     fundingrequest_list = list(fundingrequests)
     reviews = FundingRequestReview.objects.bulk_create(
-        [_create_review_model(fr._review) for fr in fundingrequest_list]
+        [create_review_model(fr._review) for fr in fundingrequest_list]
     )
 
     publications = [fundingrequest.publication for fundingrequest in fundingrequest_list]
@@ -122,14 +120,14 @@ class UnsavedFundingRequest(ValueError):
 @transaction.atomic
 def save_review(review: Review) -> None:
     review_model = FundingRequestReview.objects.filter(fundingrequest=review.fundingrequest).get()
-    _update_review_model(review, review_model)
+    update_review_model(review, review_model)
     review_model.save()
 
 
 @transaction.atomic
 def save_contact(id: FundingRequestId, contact: FundingRequestContact) -> None:
     fr = FundingRequestModel.objects.get(pk=id)
-    _synchronize_contact(fr, contact)
+    synchronize_contact(fr, contact)
 
 
 @transaction.atomic
@@ -145,7 +143,7 @@ def save_funding(
     fr.save()
 
     # Update external funding
-    _synchronize_external_funding(fr, funding)
+    synchronize_external_funding(fr, funding)
 
 
 def request_id_exists(request_id: PublicFundingRequestId) -> bool:
@@ -230,7 +228,7 @@ def _is_publication_type(
 
 def get_review(id: FundingRequestId) -> Review:
     model = FundingRequestReview.objects.filter(fundingrequest=id).first()
-    return _as_review_domain_object(model, id)
+    return ReviewDomainMapper.map(model, id)
 
 
 def get_funding_organization(pk: int) -> FundingOrganization:
