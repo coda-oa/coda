@@ -11,7 +11,7 @@ You can access the Contracts page from the navigation menu. The overview display
 - Active status
 - Action buttons for viewing details and editing
 
-You can search for contracts by name or by any of their link identifiers (ESAC, OAI, EZB). Prefix a term with `name:`, `esac:`, `oai:` or `ezb:` to restrict it to that field; an unprefixed term matches the name and every link value regardless of type. Different prefixes such as `esac:X oai:Y` may match different link rows of the same contract. Contracts are listed alphabetically by name.
+You can search for contracts by name or by any of their link identifiers (ESAC, opencostid, OAI, EZB). Prefix a term with `name:`, `esac:`, `opencostid:`, `oai:` or `ezb:` to restrict it to that field; an unprefixed term matches the name and every link value regardless of type. Different prefixes such as `esac:X oai:Y` may match different link rows of the same contract. Contracts are listed alphabetically by name.
 
 ![](/_static/img/contracts_overview.png)
 
@@ -71,7 +71,13 @@ CODA supports several types of contract identifiers used in scholarly publishing
 
 The [ESAC Registry](https://esac-initiative.org/about/transformative-agreements/agreement-registry/) maintains a database of transformative agreements. If your contract is listed in the ESAC Registry, add its ID here.
 
-**Why use it**: ESAC IDs are required for many [openCost exports](opencost.md) and transparency initiatives
+**Why use it**: ESAC IDs are accepted by [openCost exports](opencost.md) and transparency initiatives
+
+### openCost ID
+
+The [openCost Registry](https://opencost.de/news/en/news/opencost-registry-en/) assigns `opencostid` values to contracts that are not in the ESAC Registry, such as memberships, subscribe-to-open agreements, infrastructure support, and contract components. Requesting an ID is a manual process with the registry; CODA stores the value as plain text.
+
+**Why use it**: openCost accepts either an ESAC ID or an opencostid as a contract's primary identifier. When a contract carries both, ESAC is exported as the primary identifier and the opencostid as a secondary identifier.
 
 ### OAI (Open Archives Initiative Identifier)
 
@@ -119,7 +125,7 @@ Click on any contract from the list to see its detail page, which shows:
 - **Contract period**: Start and end dates
 - **Publication billing type**: Individual or consolidated
 - **Active status**: Whether the contract is currently active
-- **Contract identifiers**: ESAC, OAI, EZB, and local IDs
+- **Contract identifiers**: ESAC, opencostid, OAI, EZB, and local IDs
 - **Publishers**: All publishers covered by this agreement
 - **Journals**: Complete list of included journals
 
@@ -167,10 +173,10 @@ When creating a [funding request](fundingrequests.md) you can associate a public
 When generating [openCost export reports](opencost.md):
 
 - Publications linked to contracts appear with contract information in the XML output
-- Contract identifiers (ESAC, OAI, EZB) are included in the export
+- Contract identifiers (ESAC, opencostid, OAI, EZB) are included in the export
 
-```{admonition} ESAC ID
-ESAC IDs are required for generating a valid openCost report.
+```{admonition} Primary identifier
+A contract needs an ESAC ID or an opencostid to be named in an openCost export. Contracts with neither are exported with ESAC `UNKNOWN` and a warning.
 ```
 
 ### In Invoices

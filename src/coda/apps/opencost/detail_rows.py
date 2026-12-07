@@ -28,7 +28,8 @@ class DetailPublication(NamedTuple):
     publisher: str  # the seed column, same reason
     doi: str
     publication_type: str
-    contract_esac: str
+    primary_identifier: str
+    primary_identifier_type: str
     external_costsplitting: bool | None
     invoice_count: int
     status: str  # "clean" | "degraded" | "excluded"
@@ -39,9 +40,10 @@ class DetailContract(NamedTuple):
     """One contract row of the detail table, joined the same way."""
 
     seed: OpenCostReportContract
-    contract_id: int
+    coda_id: int
     name: str
-    esac: str
+    contract_identifier: str
+    contract_identifier_type: str
     institution_name: str
     participation_from: str
     participation_to: str
@@ -149,7 +151,8 @@ def _publication_detail(
             publisher=row.publisher,
             doi="",
             publication_type="",
-            contract_esac="",
+            primary_identifier="",
+            primary_identifier_type="",
             external_costsplitting=None,
             invoice_count=0,
             status="excluded",
@@ -157,6 +160,7 @@ def _publication_detail(
         )
 
     part_of_contract = element.cost_data.part_of_contract
+    contract_primary_identifier = part_of_contract.primary_identifier if part_of_contract else None
     return DetailPublication(
         seed=row,
         fundingrequest_id=_fundingrequest_id(row),
@@ -164,7 +168,10 @@ def _publication_detail(
         publisher=row.publisher,
         doi=element.primary_identifier.doi or "",
         publication_type=element.publication_type.value if element.publication_type else "",
-        contract_esac=(part_of_contract.primary_identifier.value if part_of_contract else ""),
+        primary_identifier=contract_primary_identifier.value if contract_primary_identifier else "",
+        primary_identifier_type=(
+            contract_primary_identifier.type.value if contract_primary_identifier else ""
+        ),
         external_costsplitting=element.external_costsplitting,
         invoice_count=len(element.cost_data.invoice or []),
         status="degraded" if row.had_errors else "clean",
@@ -184,9 +191,10 @@ def _contract_detail(
         name = str(issues[0].get("entity_name") or "") if issues else ""
         return DetailContract(
             seed=row,
-            contract_id=row.contract_id,
+            coda_id=row.contract_id,
             name=name or row.contract.name,
-            esac="",
+            contract_identifier="",
+            contract_identifier_type="",
             institution_name="",
             participation_from="",
             participation_to="",
@@ -199,9 +207,10 @@ def _contract_detail(
     invoice_groups = element.cost_data.invoice_group
     return DetailContract(
         seed=row,
-        contract_id=row.contract_id,
+        coda_id=row.contract_id,
         name=element.contract_name,
-        esac=element.primary_identifier.value,
+        contract_identifier=element.primary_identifier.value,
+        contract_identifier_type=element.primary_identifier.type.value,
         institution_name=names[0].value if names else "",
         participation_from=element.participation.from_ or "",
         participation_to=element.participation.to or "",

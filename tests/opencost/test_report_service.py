@@ -669,6 +669,57 @@ def test__contract_with_esac_id__generate_report__the_document_names_the_contrac
 
 
 @pytest.mark.django_db
+def test__contract_with_opencostid__generate_report__the_document_names_it_by_that_scheme() -> None:
+    contract = create_contract_with_identifiers(opencostid="opencost-1234")
+
+    creditor = create_creditor(name="Test Creditor")
+    invoice = create_invoice(
+        creditor=creditor, invoice_date=date(2024, 5, 10), number="INV-OPENCOST", status="paid"
+    )
+    create_position(
+        invoice=invoice,
+        contract=contract,
+        cost_amount=Decimal("1000.00"),
+        cost_type="publish",
+    )
+
+    report = _publication_report(title="Test Report with Contract opencostid 2024")
+
+    assert report.issues == []
+    entry = _document_contract(report)
+    assert entry.primary_identifier.value == "opencost-1234"
+    assert entry.primary_identifier.type.value == "opencostid"
+    assert entry.secondary_identifiers is None
+
+
+@pytest.mark.django_db
+def test__contract_with_esac_and_opencostid__generate_report__opencostid_is_secondary() -> None:
+    contract = create_contract_with_identifiers(esac="ESAC-4321", opencostid="opencost-4321")
+
+    creditor = create_creditor(name="Test Creditor")
+    invoice = create_invoice(
+        creditor=creditor, invoice_date=date(2024, 5, 10), number="INV-BOTH", status="paid"
+    )
+    create_position(
+        invoice=invoice,
+        contract=contract,
+        cost_amount=Decimal("1000.00"),
+        cost_type="publish",
+    )
+
+    report = _publication_report(title="Test Report with Contract identifiers 2024")
+
+    entry = _document_contract(report)
+    assert entry.primary_identifier.value == "ESAC-4321"
+    assert entry.primary_identifier.type.value == "ESAC"
+    assert entry.secondary_identifiers is not None
+    assert {
+        (identifier.type.value, identifier.value)
+        for identifier in entry.secondary_identifiers.id or []
+    } == {("opencostid", "opencost-4321")}
+
+
+@pytest.mark.django_db
 def test__contract_with_secondary_ids__generate_report__the_document_carries_the_contracts_identifiers() -> (
     None
 ):

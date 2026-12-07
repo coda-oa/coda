@@ -65,7 +65,7 @@
                             <th>DOI</th>
                             <th>Type</th>
                             <th>Publisher</th>
-                            <th>Contract</th>
+                            <th>Contract ID</th>
                             <th>Cost Splitting</th>
                             <th>Invoices</th>
                             <th>Status</th>
@@ -84,7 +84,7 @@
                                 <td>{{ pub.doi|default:"—" }}</td>
                                 <td>{{ pub.publication_type|default:"—" }}</td>
                                 <td>{{ pub.publisher|default:"—" }}</td>
-                                <td>{{ pub.contract_esac|default:"—" }}</td>
+                                <td>{{ pub.primary_identifier|default:"—" }}{% if pub.primary_identifier_type == "opencostid" %} (opencostid){% endif %}</td>
                                 <td>
                                     {% if pub.external_costsplitting %}
                                         Yes
@@ -98,7 +98,7 @@
                                     {% if pub.invoice_count > 0 %}
                                         <a href="{% url 'invoices:list' %}?search_term={{ pub.seed.publication.fundingrequest.request_id }}&amp;date_start={{ report.period_start|date:"Y-m-d" }}&amp;date_end={{ report.period_end|date:"Y-m-d" }}">View
                                             Invoices ({{ pub.invoice_count }})</a>
-                                    {% elif pub.contract_esac %}
+                                    {% elif pub.primary_identifier %}
                                         Covered by contract
                                     {% else %}
                                         —
@@ -141,7 +141,7 @@
                         <thead>
                         <tr>
                             <th>Contract Name</th>
-                            <th>ESAC ID</th>
+                            <th>Contract ID</th>
                             <th>Institution</th>
                             <th>Participation Period</th>
                             <th>Invoices</th>
@@ -152,9 +152,9 @@
                         {% for contract in contracts %}
                             <tr {% if contract.status == "excluded" %}class="opencost-excluded"{% endif %}>
                                 <td>
-                                    <a href="{% url 'contracts:detail' contract.contract_id %}">{{ contract.name }}</a>
+                                    <a href="{% url 'contracts:detail' contract.coda_id %}">{{ contract.name }}</a>
                                 </td>
-                                <td>{{ contract.esac|default:"—" }}</td>
+                                <td>{{ contract.contract_identifier|default:"—" }}{% if contract.contract_identifier_type == "opencostid" %} (opencostid){% endif %}</td>
                                 <td>{{ contract.institution_name|default:"—" }}</td>
                                 <td>
                                     {% if contract.participation_from and contract.participation_to %}
@@ -165,7 +165,7 @@
                                 </td>
                                 <td>
                                     {% if contract.invoice_count > 0 %}
-                                        <a href="{% url 'invoices:list' %}?contract_name={{ contract.contract_id }}&amp;date_start={{ report.period_start|date:"Y-m-d" }}&amp;date_end={{ report.period_end|date:"Y-m-d" }}&amp;contract_positions_only=true">View
+                                        <a href="{% url 'invoices:list' %}?contract_name={{ contract.coda_id }}&amp;date_start={{ report.period_start|date:"Y-m-d" }}&amp;date_end={{ report.period_end|date:"Y-m-d" }}&amp;contract_positions_only=true">View
                                             Invoices ({{ contract.invoice_count }})</a>
                                     {% else %}
                                         —

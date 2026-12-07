@@ -13,6 +13,8 @@ from coda.apps.opencost.models import OpenCostReport
 from coda.coda_itertools import map_or_none
 from opencost import (
     ContractInvoicePeriodType,
+    ContractPrimaryIdentifier,
+    ContractPrimaryIdentifierType,
     ContractSecondaryIdentifiersType,
     ContractSecondaryIdType,
     ContractSecondaryIdTypeEnum,
@@ -23,9 +25,12 @@ NO_INSTITUTION_MESSAGE = "Contract was excluded entirely: it has no institution 
 NO_PARTICIPATION_MESSAGE = (
     "Contract was excluded entirely: it has no participation start and end date."
 )
-NO_ESAC_MESSAGE = "No ESAC ID — the contract is exported with ESAC 'UNKNOWN'."
+NO_PRIMARY_IDENTIFIER_MESSAGE = (
+    "No ESAC ID or opencostid — the contract is exported with ESAC 'UNKNOWN'."
+)
 UNKNOWN_ESAC = "UNKNOWN"
-SECONDARY_IDENTIFIER_TYPES = ["OAI", "EZB", "Local"]
+PRIMARY_IDENTIFIER_LINK_TYPES = ("ESAC", "opencostid")
+SECONDARY_IDENTIFIER_LINK_TYPES = ["OAI", "EZB", "Local"]
 
 
 def get_participation(from_: date | None, to: date | None) -> ParticipationType | None:
@@ -59,29 +64,46 @@ def contract_secondary_id(identifier_type: str, value: str) -> ContractSecondary
     )
 
 
-def get_contract_primary_identifier(contract: Contract) -> str:
-    """The ESAC identifier a contract is exported under, empty when it has none.
+def get_contract_primary_identifier(contract: Contract) -> ContractPrimaryIdentifier | None:
+    """The identifier a contract is exported under, None when it has neither scheme.
 
-    Uses prefetched links to avoid additional queries.
+    ESAC wins over opencostid, so existing ESAC-primary exports stay unchanged. Uses
+    prefetched links to avoid additional queries.
     """
     # Use prefetched links, filter in Python
-    esac = next((link for link in contract.links.all() if link.type.name == "ESAC"), None)
-    if esac:
-        return esac.value
-    return ""
+    for identifier_type in PRIMARY_IDENTIFIER_LINK_TYPES:
+        link = next(
+            (link for link in contract.links.all() if link.type.name == identifier_type), None
+        )
+        if link is not None:
+            return ContractPrimaryIdentifier(
+                value=link.value,
+                type=ContractPrimaryIdentifierType(identifier_type),
+            )
+    return None
 
 
 def secondary_identifiers_from_links(contract: Contract) -> list[tuple[str, str]]:
-    """The secondary identifiers (OAI, EZB, Local) a contract's links carry.
+    """The secondary identifiers a contract's links carry.
 
+    OAI, EZB and Local are always secondary. An opencostid is secondary only when an
+    ESAC link takes the primary slot; an opencostid-primary contract exports it once.
     Uses prefetched links to avoid additional queries.
     """
-    identifiers = []
-    # Use prefetched links, filter in Python
-    for link in contract.links.all():
-        if link.type.name in SECONDARY_IDENTIFIER_TYPES:
-            identifier_type = link.type.name.lower()
-            identifiers.append((identifier_type, link.value))
+    identifiers = [
+        (link.type.name.lower(), link.value)
+        for link in contract.links.all()
+        if link.type.name in SECONDARY_IDENTIFIER_LINK_TYPES
+    ]
+
+    primary = get_contract_primary_identifier(contract)
+    if primary is not None and primary.type == ContractPrimaryIdentifierType.ESAC:
+        identifiers.extend(
+            ("opencostid", link.value)
+            for link in contract.links.all()
+            if link.type.name == "opencostid"
+        )
+
     return identifiers
 
 

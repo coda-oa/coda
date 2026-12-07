@@ -9,12 +9,11 @@ from collections.abc import Iterable
 
 from coda.apps.contracts.models import Contract
 from coda.apps.opencost.issues import ReportItem
+from coda.apps.opencost.transformers.contract import get_contract_primary_identifier
 from coda.coda_itertools import map_or_none
 from opencost import (
     BibliographicInformation,
     CoarPublicationType,
-    ContractPrimaryIdentifier,
-    ContractPrimaryIdentifierType,
     PartOfContractType,
     PublicationPrimaryIdentifier,
     PublicationSecondaryIdentifiers,
@@ -80,21 +79,15 @@ def publication_secondary_id(link_type: str, value: str) -> PublicationSecondary
 
 
 def part_of_contract(contract: Contract, group_id: str | None) -> PartOfContractType | None:
-    """The contract a publication is published under, named by its ESAC identifier.
+    """The contract a publication is published under, named by its primary identifier.
 
     ``group_id`` ties the element to the contract's own invoice group; it is absent for a
-    contract the report holds no invoices for.
+    contract the report holds no invoices for. A contract with neither an ESAC nor an
+    opencostid identifier cannot be named.
     """
-    # Filter in Python to use prefetch cache instead of hitting database
-    esac_link = next((link for link in contract.links.all() if link.type.name == "ESAC"), None)
-
-    if not esac_link:
+    primary_identifier = get_contract_primary_identifier(contract)
+    if primary_identifier is None:
         return None
-
-    primary_identifier = ContractPrimaryIdentifier(
-        value=esac_link.value,
-        type=ContractPrimaryIdentifierType.ESAC,
-    )
 
     return PartOfContractType(
         primary_identifier=primary_identifier,
