@@ -19,5 +19,20 @@ class FundingRequestCSVExport(models.Model):
         verbose_name = "Funding Request CSV Export"
         verbose_name_plural = "Funding Request CSV Exports"
 
+    @property
+    def period_text(self) -> str:
+        """The export's period line, readable in both stored vocabularies.
+
+        New mixed-vocabulary rows store ``start_date``/``end_date``; legacy rows
+        store ``period_start``/``period_end``. Key lookups only — the stored row
+        is not validated against ``ExportFiltersDto`` per render.
+        """
+        filters = self.filters or {}
+        start = filters["start_date"] if "start_date" in filters else filters.get("period_start")
+        end = filters["end_date"] if "end_date" in filters else filters.get("period_end")
+        if start and end:
+            return f"{start} to {end}"
+        return start or end or ""
+
     def __str__(self) -> str:
         return f"{self.name} ({self.created_at.strftime('%Y-%m-%d')})"

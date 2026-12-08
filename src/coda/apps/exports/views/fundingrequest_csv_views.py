@@ -15,6 +15,7 @@ from django.views.decorators.http import require_GET, require_http_methods, requ
 from django_htmx.http import HttpResponseClientRedirect
 
 from coda.apps.breadcrumbs.decorators import breadcrumb
+from coda.apps.contracts.models import Contract
 from coda.apps.domainqueryset import DomainQuerySet
 from coda.apps.exports.models import FundingRequestCSVExport
 from coda.apps.exports.services.filter_display import (
@@ -32,11 +33,16 @@ from coda.apps.exports.services.fundingrequest_csv.export_service import (
     CsvExportResult,
     export_fundingrequests_to_csv,
 )
+from coda.apps.exports.services.fundingrequest_csv.filters import normalize_stored_filters
 from coda.apps.exports.views.responses import stored_artifact_response
+from coda.apps.fundingrequests.forms import FundingRequestListFilterForm
+from coda.apps.fundingrequests.models import Label
+from coda.apps.preferences.models import GlobalPreferences
 from coda.apps.row_cards import RowCard, row_property
 from coda.apps.search import build_search_filter
 from coda.apps.views import SimpleSearchEntityListView
 from coda.contexts.exports.dto.filters import ExportFiltersDto
+from coda.domain.money import DecimalSeparator
 
 FUNDINGREQUESTS_CSV_CREATE_URL = "exports:fundingrequests_csv_create"
 CSV_ENCODING = "utf-8-sig"
@@ -79,7 +85,7 @@ class FundingRequestCSVExportListView(
                 row_property("Generated", entity.created_at),
                 row_property(
                     "Period",
-                    f"{entity.filters.get('period_start')} to {entity.filters.get('period_end')}",
+                    entity.period_text,
                 ),
                 row_property("Number of records", entity.record_count),
             ),
@@ -167,7 +173,9 @@ def fundingrequest_csv_export_create_view(
         cleaned = cast(FilterCleanedData, form.cleaned_data)
         title = cleaned["title"].strip() or "Unnamed CSV Export"
         dto = ExportFiltersDto.from_form_data(cleaned)
-        result = export_fundingrequests_to_csv(dto)
+        result = export_fundingrequests_to_csv(
+            dto.to_params(), decimal_separator=dto.decimal_separator
+        )
 
         export = FundingRequestCSVExport.objects.create(
             name=title,
@@ -273,5 +281,17 @@ def _create_preview_dataframe(
 
 
 def _generate_csv_from_filters(filters: dict[str, Any]) -> CsvExportResult:
-    dto = ExportFiltersDto.model_validate(filters)
-    return export_fundingrequests_to_csv(dto)
+    normalized = normalize_stored_filters(filters)
+    form = FundingRequestListFilterForm(
+        normalized,
+        labels=list(Label.objects.all()),
+        contracts=list(Contract.objects.all()),
+        vocabularies=GlobalPreferences.preloaded(),
+    )
+    decimal_separator = filters.get("decimal_separator")
+    return export_fundingrequests_to_csv(
+        form.search_params(),
+        decimal_separator=(
+            DecimalSeparator(decimal_separator) if decimal_separator is not None else None
+        ),
+    )

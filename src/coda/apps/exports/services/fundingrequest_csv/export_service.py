@@ -6,7 +6,7 @@ import polars as pl
 from coda.apps.exports.services.fundingrequest_csv import queries
 from coda.apps.exports.services.fundingrequest_csv.flatteners import flatten_detailed
 from coda.apps.exports.services.fundingrequest_csv.mappers import map_funding_request_to_export_dto
-from coda.contexts.exports.dto.filters import ExportFiltersDto
+from coda.apps.fundingrequests import fundingrequest_query as fq
 from coda.domain.money import DecimalSeparator
 
 
@@ -100,9 +100,12 @@ def _single_line(value: str) -> str:
     )
 
 
-def export_fundingrequests_to_csv(filters: ExportFiltersDto) -> CsvExportResult:
+def export_fundingrequests_to_csv(
+    params: fq.FundingRequestSearchParams,
+    *,
+    decimal_separator: DecimalSeparator | None = None,
+) -> CsvExportResult:
     # 1. Get funding requests using the shared params
-    params = filters.to_params()
     funding_requests = list(queries.get_funding_requests_for_export(params))
 
     # 2. Fetch concept ids in a single query to avoid N+1 lookups per funding request
@@ -110,11 +113,16 @@ def export_fundingrequests_to_csv(filters: ExportFiltersDto) -> CsvExportResult:
 
     # 3. Map to export DTOs — the query layer did the request-level
     #    funding-source filtering; invoice-level scoping happens in the
-    #    mapper (see _has_funding_source in mappers.py)
+    #    mapper (see _has_funding_source in mappers.py). The sidebar produces
+    #    the list-valued field; the old create page still produces the scalar
+    #    one, so treat the scalar as a one-element selection until it is gone.
+    funding_sources = params.funding_sources or (
+        [params.funding_source] if params.funding_source is not None else []
+    )
     export_dtos = [
         map_funding_request_to_export_dto(
             fr,
-            funding_source=params.funding_source,
+            funding_sources=funding_sources,
             concept_ids=concept_ids,
         )
         for fr in funding_requests
@@ -126,7 +134,7 @@ def export_fundingrequests_to_csv(filters: ExportFiltersDto) -> CsvExportResult:
             key: _format_money_value(
                 _single_line(value),
                 key,
-                filters.decimal_separator or DecimalSeparator.English,
+                decimal_separator or DecimalSeparator.English,
             )
             for key, value in row.items()
         }

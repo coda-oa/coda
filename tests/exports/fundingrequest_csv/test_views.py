@@ -1,4 +1,5 @@
 from datetime import date, timedelta
+from decimal import Decimal
 
 import pytest
 from django.contrib.messages import get_messages
@@ -8,7 +9,12 @@ from django.utils import timezone
 
 from coda.apps.exports.models import FundingRequestCSVExport
 from coda.contexts.finance.services import invoice_service
+from coda.domain.finance import invoice_positions
+from coda.domain.finance.costtypes import PublicationCostType
 from coda.domain.finance.invoice import CreditorId
+from coda.domain.finance.invoice_positions import PublicationItem
+from coda.domain.finance.taxrate import TaxRate
+from coda.domain.money import Currency, Money
 from coda.domain.publication.publication import PublicationId
 from tests import domainfactory, modelfactory
 from tests.exports.fundingrequest_csv.helpers import create_invoice_with_funding_assignments
@@ -404,8 +410,17 @@ def test__fundingrequest_csv_download__content_present__returns_csv_with_filenam
 
 @pytest.mark.django_db
 @pytest.mark.usefixtures("logged_in")
+@pytest.mark.parametrize(
+    "filters",
+    [
+        {"period_start": "2024-01-01", "period_end": "2024-12-31"},
+        {"start_date": "2024-01-01", "end_date": "2024-12-31"},
+    ],
+    ids=["legacy", "mixed"],
+)
 def test__fundingrequest_csv_regen__called_with_existing_export__regenerates_csv_using_stored_filters(
     client: Client,
+    filters: dict[str, str],
 ) -> None:
     fundingrequest = modelfactory.fundingrequest(title="Regen Test Publication")
     fundingrequest.request_date = date(2024, 3, 5)
@@ -418,10 +433,7 @@ def test__fundingrequest_csv_regen__called_with_existing_export__regenerates_csv
 
     export = FundingRequestCSVExport.objects.create(
         name="Regen Export",
-        filters={
-            "period_start": "2024-01-01",
-            "period_end": "2024-12-31",
-        },
+        filters=filters,
         record_count=0,
         csv_content=(
             "request_id;publication_title;doi;contract_name;invoice_number;position_amount\n"
@@ -439,6 +451,134 @@ def test__fundingrequest_csv_regen__called_with_existing_export__regenerates_csv
     export.refresh_from_db()
     assert "Regen Test Publication" in export.csv_content
     assert export.record_count == 1
+
+
+@pytest.mark.django_db
+@pytest.mark.usefixtures("logged_in")
+def test__fundingrequest_csv_regen__legacy_and_mixed_rows__produce_same_content(
+    client: Client,
+) -> None:
+    fundingrequest = modelfactory.fundingrequest(title="Regen Equality Publication")
+    fundingrequest.request_date = date(2024, 3, 5)
+    fundingrequest.save()
+
+    position = invoice_positions.create(
+        item=PublicationItem(
+            PublicationId(fundingrequest.publication.id),
+            cost_type=PublicationCostType("gold-oa"),
+        ),
+        cost=Money(Decimal("1500.00"), Currency.EUR),
+        tax_rate=TaxRate.from_percentage(19),
+    )
+    invoice = domainfactory.invoice(
+        creditor=CreditorId(modelfactory.creditor().pk), positions=[position]
+    )
+    invoice_service.save(invoice)
+
+    contents: list[str] = []
+    for filters in (
+        {
+            "period_start": "2024-01-01",
+            "period_end": "2024-12-31",
+            "decimal_separator": ",",
+        },
+        {
+            "start_date": "2024-01-01",
+            "end_date": "2024-12-31",
+            "decimal_separator": ",",
+        },
+    ):
+        export = FundingRequestCSVExport.objects.create(
+            name="Regen Equality Export",
+            filters=filters,
+            record_count=0,
+            csv_content="",
+        )
+        response = client.post(reverse("exports:fundingrequests_csv_regen", args=[export.id]))
+        assert response.status_code == 302
+        export.refresh_from_db()
+        contents.append(export.csv_content)
+
+    assert contents[0] == contents[1]
+    assert "Regen Equality Publication" in contents[0]
+    assert "1500,00" in contents[0]
+
+
+@pytest.mark.parametrize(
+    ("filters", "expected"),
+    [
+        ({}, ""),
+        ({"period_start": "2024-01-01"}, "2024-01-01"),
+        ({"start_date": "2024-01-01"}, "2024-01-01"),
+        ({"period_end": "2024-12-31"}, "2024-12-31"),
+        ({"start_date": "", "period_start": "2024-01-01"}, ""),
+        (
+            {"period_start": "2024-01-01", "period_end": "2024-12-31"},
+            "2024-01-01 to 2024-12-31",
+        ),
+    ],
+    ids=["empty", "legacy-start-only", "mixed-start-only", "end-only", "empty-new-key", "full"],
+)
+def test__period_text__partial_or_empty_filters__renders_available_bounds(
+    filters: dict[str, str],
+    expected: str,
+) -> None:
+    assert FundingRequestCSVExport(filters=filters).period_text == expected
+
+
+@pytest.mark.django_db
+@pytest.mark.usefixtures("logged_in")
+@pytest.mark.parametrize(
+    "filters",
+    [
+        {"period_start": "2024-01-01", "period_end": "2024-12-31"},
+        {"start_date": "2024-01-01", "end_date": "2024-12-31"},
+    ],
+    ids=["legacy", "mixed"],
+)
+def test__fundingrequest_csv_detail_page__period_text__renders_both_vocabularies(
+    client: Client,
+    filters: dict[str, str],
+) -> None:
+    export = FundingRequestCSVExport.objects.create(
+        name="Period Display Export",
+        filters=filters,
+        record_count=0,
+        csv_content=(
+            "request_id;publication_title;doi;contract_name;invoice_number;position_amount\n"
+        ),
+    )
+
+    response = client.get(reverse("exports:fundingrequests_csv_detail", args=[export.id]))
+
+    assert response.status_code == 200
+    assert "2024-01-01 to 2024-12-31" in response.content.decode()
+
+
+@pytest.mark.django_db
+@pytest.mark.usefixtures("logged_in")
+@pytest.mark.parametrize(
+    "filters",
+    [
+        {"period_start": "2024-01-01", "period_end": "2024-12-31"},
+        {"start_date": "2024-01-01", "end_date": "2024-12-31"},
+    ],
+    ids=["legacy", "mixed"],
+)
+def test__export_list__period_text__renders_both_vocabularies(
+    client: Client,
+    filters: dict[str, str],
+) -> None:
+    FundingRequestCSVExport.objects.create(
+        name="Period Row Export",
+        filters=filters,
+        record_count=0,
+    )
+
+    response = client.get(reverse("exports:fundingrequests_csv_list"))
+
+    assert response.status_code == 200
+    assert "2024-01-01 to 2024-12-31" in response.content.decode()
 
 
 @pytest.mark.django_db
