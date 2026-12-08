@@ -782,24 +782,31 @@ class FundingRequestListFilterForm(forms.Form):
         widget=forms.Select(attrs={"id": "sort_by", "class": "filter-sort"}),
     )
 
-    def search_criteria(
+    def search_params(
         self,
         *,
         date_override: tuple[datetime.date, datetime.date] | None = None,
-    ) -> tuple[list[fq.FundingRequestSearchCriteria], ListSortOrder]:
-        """Translate validated filter fields into criteria and their sort order.
+    ) -> fq.FundingRequestSearchParams:
+        """Translate validated filter fields into search parameters.
 
         ``date_override`` replaces the form's date range — the comparison
         toggle fetches the previous period through the same filters.
         """
-        cleaned = valid_fields(self)
+        return self._search_params(valid_fields(self), date_override=date_override)
+
+    def _search_params(
+        self,
+        cleaned: dict[str, Any],
+        *,
+        date_override: tuple[datetime.date, datetime.date] | None = None,
+    ) -> fq.FundingRequestSearchParams:
         date_range: DateRange | None
         if date_override is not None:
             start, end = date_override
             date_range = DateRange(start=start, end=end)
         else:
             date_range = cleaned.get("date_range")
-        params = fq.FundingRequestSearchParams(
+        return fq.FundingRequestSearchParams(
             date_range=date_range,
             review_results=cleaned.get("processing_status", []),
             payment_statuses=cleaned.get("payment_status", []),
@@ -823,4 +830,17 @@ class FundingRequestListFilterForm(forms.Form):
             funding_sources=cleaned.get("funding_source", []),
             show_invalid_contract_years=bool(cleaned.get("invalid_contract_years")),
         )
+
+    def search_criteria(
+        self,
+        *,
+        date_override: tuple[datetime.date, datetime.date] | None = None,
+    ) -> tuple[list[fq.FundingRequestSearchCriteria], ListSortOrder]:
+        """Translate validated filter fields into criteria and their sort order.
+
+        ``date_override`` replaces the form's date range — the comparison
+        toggle fetches the previous period through the same filters.
+        """
+        cleaned = valid_fields(self)
+        params = self._search_params(cleaned, date_override=date_override)
         return fq.build_criteria(params), ListSortOrder.parse_or_default(cleaned.get("sort_by"))
