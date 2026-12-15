@@ -34,9 +34,19 @@ from tests.exports.fundingrequest_csv.helpers import (
 
 
 @pytest.mark.django_db
-def test__invoice_with_currency_conversion__export_to_csv__includes_conversion_rate_columns() -> (
-    None
-):
+@pytest.mark.parametrize(
+    ("separator", "expected"),
+    [
+        (None, "1,2500"),
+        (DecimalSeparator.German, "1,2500"),
+        (DecimalSeparator.English, "1.2500"),
+    ],
+    ids=["default-german", "german", "english"],
+)
+def test__invoice_with_currency_conversion__export_to_csv__formats_rate_with_separator(
+    separator: DecimalSeparator | None,
+    expected: str,
+) -> None:
     funding_request = modelfactory.fundingrequest(title="Conversion Publication")
     funding_request.request_date = date(2026, 5, 1)
     funding_request.save()
@@ -47,36 +57,14 @@ def test__invoice_with_currency_conversion__export_to_csv__includes_conversion_r
     )
 
     csv_content = export_fundingrequests_to_csv(
-        _make_params(date(2026, 1, 1), date(2026, 12, 31))
+        _make_params(date(2026, 1, 1), date(2026, 12, 31)),
+        decimal_separator=separator,
     ).content
     df = pl.read_csv(StringIO(csv_content), separator=";", infer_schema_length=0)
 
     assert df.height == 1
     assert df["invoice_conversion_currency"][0] == "USD"
-    assert df["invoice_conversion_rate"][0] == "1.2500"
-
-
-@pytest.mark.django_db
-def test__invoice_with_currency_conversion__comma_separator__formats_exchange_rate_with_comma() -> (
-    None
-):
-    funding_request = modelfactory.fundingrequest(title="Conversion Comma Publication")
-    funding_request.request_date = date(2026, 5, 1)
-    funding_request.save()
-
-    create_invoice_with_publication_position(
-        funding_request,
-        conversion=(Decimal("1.2500"), Currency.USD),
-    )
-
-    csv_content = export_fundingrequests_to_csv(
-        _make_params(date(2026, 1, 1), date(2026, 12, 31)),
-        decimal_separator=DecimalSeparator.German,
-    ).content
-    df = pl.read_csv(StringIO(csv_content), separator=";", infer_schema_length=0)
-
-    assert df.height == 1
-    assert df["invoice_conversion_rate"][0] == "1,2500"
+    assert df["invoice_conversion_rate"][0] == expected
 
 
 @pytest.mark.django_db
@@ -370,12 +358,12 @@ def test__funding_request_with_invoice_position_with_multiple_funding_assignment
 
     assert df["publication_title"][0] == "Split Cost Publication"
     assert df["invoice_number"][0] == str(invoice.number)
-    assert Decimal(df["funded_amount"][0]) == Decimal("1200.00")
+    assert Decimal(df["funded_amount"][0].replace(",", ".")) == Decimal("1200.00")
     assert df["funding_source_name"][0] == "Budget 1"
 
     assert df["publication_title"][1] == "Split Cost Publication"
     assert df["invoice_number"][1] == str(invoice.number)
-    assert Decimal(df["funded_amount"][1]) == Decimal("800.00")
+    assert Decimal(df["funded_amount"][1].replace(",", ".")) == Decimal("800.00")
     assert df["funding_source_name"][1] == "Budget 2"
 
 
@@ -547,7 +535,7 @@ def test__funding_request_with_invoice_filters_funding_source__export_to_csv__re
     period_start = date(2026, 1, 1)
     period_end = date(2026, 12, 31)
     requests_exports = export_fundingrequests_to_csv(
-        _make_params(period_start, period_end, funding_source=funding_source.id)
+        _make_params(period_start, period_end, funding_sources=[funding_source.id])
     ).content
     df = pl.read_csv(StringIO(requests_exports), separator=";")
     assert df.height == 1
@@ -901,8 +889,8 @@ def test__funding_request_with_estimated_cost_and_review__comma_separator__forma
 
 
 @pytest.mark.django_db
-def test__funding_request__export_to_csv__keeps_dot_decimal_separator_by_default() -> None:
-    funding_request = modelfactory.fundingrequest(title="Dot Separator Publication")
+def test__funding_request__export_to_csv__uses_german_decimal_separator_by_default() -> None:
+    funding_request = modelfactory.fundingrequest(title="German Separator Publication")
     funding_request.request_date = date(2026, 5, 1)
     funding_request.save()
 
@@ -912,8 +900,8 @@ def test__funding_request__export_to_csv__keeps_dot_decimal_separator_by_default
         _make_params(date(2026, 1, 1), date(2026, 12, 31))
     ).content
 
-    assert "1500.0000" in requests_exports
-    assert "1500,0000" not in requests_exports
+    assert "1500,0000" in requests_exports
+    assert "1500.0000" not in requests_exports
 
 
 @pytest.mark.django_db

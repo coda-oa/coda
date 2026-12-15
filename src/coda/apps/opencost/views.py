@@ -170,7 +170,7 @@ def report_issues(request: HttpRequest, report_id: int) -> HttpResponse:
 def generate_report_form(request: HttpRequest) -> HttpResponse:
     return render(
         request,
-        "exports/generate_export_form.html",
+        "opencost/generate_export_form.html",
         build_export_form_context(
             request,
             FundingRequestFilterForm(),
@@ -220,7 +220,7 @@ def generate_report(request: HttpRequest) -> HttpResponse:
     if not form.is_valid():
         return render(
             request,
-            "exports/generate_export_form.html",
+            "opencost/generate_export_form.html",
             build_export_form_context(
                 request,
                 form,

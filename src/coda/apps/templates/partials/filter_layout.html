@@ -20,7 +20,8 @@
                   hx-get="{{ filter_region_url }}"
                   hx-target="#{{ filter_list_id }}"
                   hx-swap="innerHTML"
-                  hx-include="#filter-sidebar-form, #filter-toolbar-form"
+                  hx-include="#filter-sidebar-form, #filter-toolbar-form{{ filter_hx_include_extra|default:'' }}"
+                  {% if filter_hx_validate_off %}novalidate{% endif %}
                   hx-indicator="#{{ filter_list_id }}-loading"
                   hx-trigger="submit, change from:#filter-sidebar-form, input delay:300ms from:.filter-search, change[!event.target.matches('.filter-search') || event.target.dataset.lastInputValue !== event.target.value] from:#filter-toolbar-form">
                 {% include "partials/filter_toolbar.html" %}

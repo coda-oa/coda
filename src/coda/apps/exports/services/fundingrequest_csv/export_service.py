@@ -113,16 +113,11 @@ def export_fundingrequests_to_csv(
 
     # 3. Map to export DTOs — the query layer did the request-level
     #    funding-source filtering; invoice-level scoping happens in the
-    #    mapper (see _has_funding_source in mappers.py). The sidebar produces
-    #    the list-valued field; the old create page still produces the scalar
-    #    one, so treat the scalar as a one-element selection until it is gone.
-    funding_sources = params.funding_sources or (
-        [params.funding_source] if params.funding_source is not None else []
-    )
+    #    mapper (see _has_funding_source in mappers.py).
     export_dtos = [
         map_funding_request_to_export_dto(
             fr,
-            funding_sources=funding_sources,
+            funding_sources=params.funding_sources or [],
             concept_ids=concept_ids,
         )
         for fr in funding_requests
@@ -134,7 +129,7 @@ def export_fundingrequests_to_csv(
             key: _format_money_value(
                 _single_line(value),
                 key,
-                decimal_separator or DecimalSeparator.English,
+                decimal_separator or DecimalSeparator.German,
             )
             for key, value in row.items()
         }

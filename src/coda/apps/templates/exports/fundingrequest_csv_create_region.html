@@ -1,0 +1,15 @@
+{% comment %}
+    Region response for the CSV create page. htmx binds its trigger to the
+    sidebar form element, so swap the form contents, not the element. This
+    re-renders the sidebar and its chips. The period fields swap out of band so
+    their server-side aria-invalid state stays current; the rest of the period
+    form and the POST inputs survive the update.
+{% endcomment %}
+{% include "partials/filter_toolbar_count.html" with toolbar_filter_count_oob=True %}
+<div id="csv-period-fields" hx-swap-oob="innerHTML:#csv-period-fields">
+    {% include "exports/partials/fundingrequest_csv_create_panel.html#period_fields" %}
+</div>
+<div hx-swap-oob="innerHTML:#filter-sidebar-form">
+    {% include "fundingrequests/fundingrequest_filter_sidebar.html" %}
+</div>
+{% include "exports/partials/fundingrequest_csv_create_state.html" %}

@@ -1,0 +1,55 @@
+{% comment %}
+    Page-local card. The period form owns the two mandatory date fields and
+    sends filter updates to the region. The POST form owns title and separator
+    and posts to the live document URL.
+{% endcomment %}
+<article class="csv-create-panel">
+    <h2>Export Parameters</h2>
+    <form id="csv-export-form" method="post" class="csv-create-panel">
+        {% csrf_token %}
+        {# Enter in a text field needs a default submit button inside the form. #}
+        <button type="submit"
+                class="visually-hidden"
+                tabindex="-1"
+                aria-hidden="true"></button>
+        <div class="form-row">
+            <label for="id_title">Title*</label>
+            {{ create_form.title }}
+            {% if create_form.title.errors %}
+                <small class="mt-1">{{ create_form.title.errors.0 }}</small>
+            {% endif %}
+        </div>
+        <div class="form-row">
+            <label for="id_decimal_separator">Money decimal separator (Excel)</label>
+            {{ create_form.decimal_separator }}
+            {% if create_form.decimal_separator.errors %}
+                <small class="mt-1">{{ create_form.decimal_separator.errors.0 }}</small>
+            {% endif %}
+        </div>
+    </form>
+    <form id="csv-period-form"
+          method="get"
+          action="{% url 'exports:fundingrequests_csv_create_region' %}"
+          hx-get="{% url 'exports:fundingrequests_csv_create_region' %}"
+          hx-target="#csv-create-region"
+          hx-swap="innerHTML"
+          hx-include="#filter-sidebar-form, #filter-toolbar-form, #csv-export-form"
+          hx-indicator="#csv-create-region-loading"
+          hx-trigger="change"
+          novalidate>
+        <div id="csv-period-fields">
+            {# The region OOB target uses this id; the partial is included by name. #}
+            {% partialdef period_fields inline %}
+                <div class="form-row">
+                    <label for="id_start_date">Start Date*</label>
+                    {{ filter_form.date_range.subwidgets.0 }}
+                </div>
+                <div class="form-row">
+                    <label for="id_end_date">End Date*</label>
+                    {{ filter_form.date_range.subwidgets.1 }}
+                </div>
+                <div id="csv-period-error">{% include "partials/filter_date_error.html" %}</div>
+            {% endpartialdef %}
+        </div>
+    </form>
+</article>

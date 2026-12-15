@@ -151,17 +151,21 @@ class FilterSummary:
 
 
 class ChipBuilder:
-    """Collect one removable chip per active sidebar filter, in sidebar order.
+    """Collect one removable chip for each active sidebar filter, in sidebar order.
 
-    The badge count is the number of chips collected, so it cannot drift from the
-    chip row: a filter that renders no chip is not counted either. A filter that
-    rejects its value records a :class:`FilterError` with :meth:`error` instead of a
-    chip; :meth:`date_range` is the only one that does so today, so call it even when
-    neither date is filled.
+    The badge count is the number of chips collected. It cannot drift from the
+    chip row because a filter that renders no chip is not counted. A filter that
+    rejects its value records a :class:`FilterError` with :meth:`error` and no
+    chip. :meth:`date_range` is the only method that does this today. Call it
+    even when neither date is filled.
+
+    ``params`` is the filter state, not ``request``. The same builder serves a
+    page URL and a stored row. The CSV export detail page uses it for stored
+    filters. The remove links therefore use ``params``, not the live request.
     """
 
-    def __init__(self, request: HttpRequest, *, list_url_name: str, region_url_name: str) -> None:
-        self._request = request
+    def __init__(self, params: QueryDict, *, list_url_name: str, region_url_name: str) -> None:
+        self._params = params
         self._list_url_name = list_url_name
         self._region_url_name = region_url_name
         self._chips: list[ActiveFilter] = []
@@ -177,15 +181,15 @@ class ChipBuilder:
         kind: Literal["neutral", "label", "date"] = "neutral",
         label_color: str | None = None,
     ) -> None:
-        """Append one chip. ``value=None`` drops the whole key (checkbox filters)."""
+        """Add one chip. ``value=None`` drops the whole key for checkbox filters."""
         self._chips.append(
             ActiveFilter(
                 text=text,
                 remove_url=remove_value_url(
-                    self._request, self._list_url_name, key=key, value=value
+                    self._params, self._list_url_name, key=key, value=value
                 ),
                 remove_fragment_url=remove_value_url(
-                    self._request, self._region_url_name, key=key, value=value
+                    self._params, self._region_url_name, key=key, value=value
                 ),
                 kind=kind,
                 label_color=label_color,
@@ -199,27 +203,33 @@ class ChipBuilder:
         prefix: str = "",
         labels: Mapping[str, str] | None = None,
     ) -> None:
-        """Chip for a single-valued param: ``prefix`` + looked-up name, raw value as fallback."""
-        value = self._request.GET.get(key)
+        """Add a chip for a single-valued parameter.
+
+        Show ``prefix`` plus the looked-up name. Use the raw value as fallback.
+        """
+        value = self._params.get(key)
         if value:
             self.add(key, value, prefix + (labels or {}).get(value, value))
 
     def multi(self, key: str, *, labels: Mapping[str, str] | None = None) -> None:
-        """One chip per value of a multi-valued param; an empty value is no filter."""
-        for value in self._request.GET.getlist(key):
+        """Add one chip for each value of a multi-valued parameter.
+
+        An empty value is not a filter.
+        """
+        for value in self._params.getlist(key):
             if value:
                 self.add(key, value, (labels or {}).get(value, value))
 
     def switch(self, key: str, text: str) -> None:
-        """Chip for a checkbox filter: one fixed text, removal drops the key."""
-        if self._request.GET.get(key):
+        """Add a chip for a checkbox filter. Removal drops the key."""
+        if self._params.get(key):
             self.add(key, None, text)
 
     def error(self, message: str | None, *source_ids: str) -> None:
-        """Record a rejected filter value and the sidebar controls it invalidates.
+        """Record a rejected filter value and the controls it invalidates.
 
-        ``None``/empty is ignored, so callers can pass a form error straight
-        through. First writer wins per control, so a later filter can never
+        Ignore ``None`` and empty messages. Callers can pass a form error
+        directly. The first writer wins per control. A later filter cannot
         overwrite a message the user already needs.
         """
         if not message or self._errored_ids.intersection(source_ids):
@@ -237,13 +247,13 @@ class ChipBuilder:
         date_range: DateRange | None,
         error: str | None,
     ) -> None:
-        """Build chips from the form's validated range or record its rejection."""
+        """Build chips from the validated range. Record its rejection."""
         self.error(error, start_source_id, end_source_id)
         if date_range is None:
             return
 
         for key, prefix in ((start_key, "From "), (end_key, "To ")):
-            value = self._request.GET.get(key)
+            value = self._params.get(key)
             if value:
                 self.add(key, value, f"{prefix}{value}", kind="date")
 
@@ -256,34 +266,46 @@ def build_url(url_name: str, params: QueryDict) -> str:
 
 
 def params_without(params: QueryDict, *keys: str) -> QueryDict:
-    """A copy of ``params`` without the given keys. The pagination ``page``
-    param is never a filter — every filter URL derived from the request
-    starts here."""
+    """Return a copy of ``params`` without the given keys.
+
+    Pagination ``page`` is never a filter. Every filter URL derived from the
+    request starts here.
+    """
     copy = params.copy()
     for key in keys:
         copy.pop(key, None)
     return copy
 
 
-def remove_value_url(request: HttpRequest, url_name: str, *, key: str, value: str | None) -> str:
-    """List URL without one value of ``key``; other params preserved, ``page`` dropped.
+def filter_carry_url(request: HttpRequest, url_name: str, *, strip: Iterable[str]) -> str:
+    """Build ``url_name`` carrying the request's current filter params.
 
-    ``value=None`` removes the whole key (single-value fields). For multi-value
-    keys one occurrence is dropped and the remaining order preserved; an emptied
-    key is omitted entirely.
+    A page with the shared filter sidebar links onward with its active
+    filters. ``strip`` names the keys that page owns and must not forward:
+    pagination and its own display state. Each caller declares its set.
     """
-    params = params_without(request.GET, "page")
-    if value is None:
-        params.pop(key, None)
-        return build_url(url_name, params)
+    return build_url(url_name, params_without(request.GET, *strip))
 
-    remaining = list(params.getlist(key))
+
+def remove_value_url(params: QueryDict, url_name: str, *, key: str, value: str | None) -> str:
+    """Return a URL without one value of ``key``.
+
+    Keep the other parameters and drop ``page``. ``value=None`` removes the
+    whole key for single-value fields. For a multi-value key, remove one
+    occurrence and keep order. Omit an emptied key.
+    """
+    remaining_params = params_without(params, "page")
+    if value is None:
+        remaining_params.pop(key, None)
+        return build_url(url_name, remaining_params)
+
+    remaining = list(remaining_params.getlist(key))
     if value in remaining:
         remaining.remove(value)
 
     if remaining:
-        params.setlist(key, remaining)
+        remaining_params.setlist(key, remaining)
     else:
-        params.pop(key, None)
+        remaining_params.pop(key, None)
 
-    return build_url(url_name, params)
+    return build_url(url_name, remaining_params)

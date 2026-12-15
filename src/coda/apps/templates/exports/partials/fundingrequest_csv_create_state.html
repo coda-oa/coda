@@ -1,0 +1,53 @@
+{% comment %}
+    In-region content for the create page, the layout hx-target. This section
+    holds the matching-request count and preview inside the filter card. The
+    sidebar and its chips swap out of band. The count appears once, in the
+    preview header.
+{% endcomment %}
+<section class="csv-preview">
+    <header class="flex justify-between align-center">
+        <h3>Matching Requests Preview</h3>
+        {% if preview_state == "count" %}
+            <span class="csv-preview-count">
+                <strong>{{ preview_count }}</strong>
+                request{{ preview_count|pluralize }}
+            </span>
+        {% endif %}
+    </header>
+    {% if preview_state == "count" %}
+        {% if preview_rows %}
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Request ID</th>
+                        <th>Publication</th>
+                        <th>Date</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in preview_rows %}
+                        <tr>
+                            <td>{{ row.request_id }}</td>
+                            <td>{{ row.title|truncatewords:8 }}</td>
+                            <td>{{ row.request_date|date:"Y-m-d" }}</td>
+                            <td>{{ row.status }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% if preview_count > preview_rows|length %}
+                <p class="text-muted my-1">Showing the first {{ preview_rows|length }} requests.</p>
+            {% endif %}
+        {% else %}
+            <p class="text-muted">No funding requests match the active filters.</p>
+        {% endif %}
+    {% elif preview_state == "period" %}
+        <p class="text-muted">Set both period dates to preview what the export will cover.</p>
+    {% else %}
+        <p class="text-muted">
+            Some filter values were rejected. Fix them to preview what the export
+            will cover.
+        </p>
+    {% endif %}
+</section>

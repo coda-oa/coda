@@ -1,6 +1,7 @@
 from typing import ClassVar
 
 from django.db import models
+from django.utils.text import slugify
 
 
 class FundingRequestCSVExport(models.Model):
@@ -20,12 +21,17 @@ class FundingRequestCSVExport(models.Model):
         verbose_name_plural = "Funding Request CSV Exports"
 
     @property
-    def period_text(self) -> str:
-        """The export's period line, readable in both stored vocabularies.
+    def download_filename(self) -> str:
+        """Filename for the downloadable CSV artifact."""
+        return f"{slugify(self.name) or 'export'}-{self.id}.csv"
 
-        New mixed-vocabulary rows store ``start_date``/``end_date``; legacy rows
-        store ``period_start``/``period_end``. Key lookups only — the stored row
-        is not validated against ``ExportFiltersDto`` per render.
+    @property
+    def period_text(self) -> str:
+        """Return the export period line for either stored vocabulary.
+
+        New rows store ``start_date``/``end_date``. Legacy rows store
+        ``period_start``/``period_end``. This property only reads keys. It does
+        not validate the row against ``ExportFiltersDto``.
         """
         filters = self.filters or {}
         start = filters["start_date"] if "start_date" in filters else filters.get("period_start")

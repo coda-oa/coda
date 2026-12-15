@@ -29,7 +29,7 @@ from coda.apps.fundingrequests.forms import FundingRequestListFilterForm
 from coda.apps.fundingrequests.models import Label
 from coda.apps.institutions.models import Institution
 from coda.apps.invoices.models import Invoice
-from coda.apps.listfilters import ListRegionMixin, build_url, params_without
+from coda.apps.listfilters import ListRegionMixin, build_url, filter_carry_url, params_without
 from coda.apps.preferences.models import GlobalPreferences
 from coda.apps.reporting import dataset, factcache, queries
 from coda.apps.reporting.drilldown import DrilldownLinks, _group_pks, list_view_url
@@ -257,7 +257,7 @@ def reporting_context(request: HttpRequest) -> dict[str, Any]:
     # cannot drift.
     date_errors = filter_form.errors.get("date_range")
     summary = build_filter_summary(
-        request,
+        request.GET,
         labels,
         contracts,
         list_url_name=_PAGE_URL,
@@ -285,6 +285,14 @@ def reporting_context(request: HttpRequest) -> dict[str, Any]:
         "filter_clear_url": reverse(_PAGE_URL),
         "filter_list_id": _REGION_ELEMENT_ID,
         "list_view_url": list_view_url(request),
+        # The CSV export bridge: the page's filters, minus its own display
+        # state, so the create page never borrows the statistics default
+        # period or the tab/compare/resolution switches.
+        "csv_create_url": filter_carry_url(
+            request,
+            "exports:fundingrequests_csv_create",
+            strip={*factcache.DISPLAY_STATE_PARAMS, "sort_by"},
+        ),
         "resolution": resolution,
         "resolutions": list(TemporalResolution),
         "compare_on": compare_requested,

@@ -17,8 +17,9 @@ from coda.apps.fundingrequests.forms import FundingRequestListFilterForm
 from coda.apps.fundingrequests.models import Label
 from coda.apps.fundingrequests.queries import list as list_query
 from coda.apps.fundingrequests.queries.models import FundingRequestListItem
-from coda.apps.listfilters import ListRegionMixin, build_url, params_without
+from coda.apps.listfilters import ListRegionMixin, build_url, filter_carry_url, params_without
 from coda.apps.preferences.models import GlobalPreferences
+from coda.apps.reporting.factcache import DISPLAY_STATE_PARAMS
 from coda.apps.row_cards import RowCard, RowSection, row_property
 from coda.apps.views import EntityListView
 
@@ -118,6 +119,15 @@ class FundingRequestListView(LoginRequiredMixin, EntityListView[FundingRequestLi
             "reporting:stats_fundingrequests",
             params_without(self.request.GET, "page", "sort_by"),
         )
+        # Link to the CSV export create page with the same filter vocabulary:
+        # it binds the same form to GET. The strip set drops pagination, sort
+        # and the statistics display state — none is a filter, and a tab or
+        # compare switch arriving from statistics must not ride along.
+        ctx["csv_create_url"] = filter_carry_url(
+            self.request,
+            "exports:fundingrequests_csv_create",
+            strip={*DISPLAY_STATE_PARAMS, "sort_by"},
+        )
         if self.request.GET:
             ctx["no_results_message"] = "No funding requests match the selected filters."
             ctx["no_results_clear_url"] = reverse("fundingrequests:list")
@@ -128,7 +138,7 @@ class FundingRequestListView(LoginRequiredMixin, EntityListView[FundingRequestLi
         date_errors = filter_form.errors.get("date_range")
         date_range_error = str(date_errors[0]) if date_errors else None
         summary = build_filter_summary(
-            self.request,
+            self.request.GET,
             labels,
             self._contracts,
             included=filter_form.selected_label_ids,
