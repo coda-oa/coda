@@ -103,6 +103,81 @@ def test__list_region__re_renders_statistics_link_oob_with_current_filters(
     assert dict(anchor.attributes).get("href") == statistics_url(query)
 
 
+def csv_export_anchor(dom: Element) -> Element:
+    for element in walk(dom):
+        if element.name == "a" and dict(element.attributes).get("id") == "csv-export-link":
+            return element
+    raise AssertionError("no CSV export link in page")
+
+
+@pytest.mark.django_db
+@pytest.mark.usefixtures("logged_in")
+def test__csv_export_link__carries_filters_on_full_page(client: Client) -> None:
+    query = {"processing_status": ["approved"], "search_term": "crispr"}
+    response = goto_list_page(client, query)
+
+    anchor = csv_export_anchor(parse_html(response.content.decode()))
+    attrs = dict(anchor.attributes)
+    href = attrs.get("href") or ""
+    assert urlparse(href).path == reverse("exports:fundingrequests_csv_create")
+    assert parse_qs(urlparse(href).query) == {
+        "processing_status": ["approved"],
+        "search_term": ["crispr"],
+    }
+    assert attrs.get("title") == "Create a CSV export for the active filters"
+
+
+@pytest.mark.django_db
+@pytest.mark.usefixtures("logged_in")
+def test__csv_export_link__strips_page_sort_and_statistics_state(client: Client) -> None:
+    """The create page must not inherit pagination or any statistics display
+    state, including a statistics default period, via the list."""
+    query = {
+        "page": "2",
+        "sort_by": "alphabetical",
+        "tab": "venues",
+        "compare": "1",
+        "compare_start_date": "2025-01-01",
+        "compare_end_date": "2025-12-31",
+        "resolution": "monthly",
+        "search_term": "crispr",
+    }
+    response = goto_list_page(client, query)
+
+    href = (
+        dict(csv_export_anchor(parse_html(response.content.decode())).attributes).get("href") or ""
+    )
+    params = parse_qs(urlparse(href).query)
+    assert params["search_term"] == ["crispr"]
+    assert not {
+        "page",
+        "sort_by",
+        "tab",
+        "compare",
+        "compare_start_date",
+        "compare_end_date",
+        "resolution",
+    } & set(params)
+
+
+@pytest.mark.django_db
+@pytest.mark.usefixtures("logged_in")
+def test__list_region__re_renders_csv_export_link_oob_with_current_filters(
+    client: Client,
+) -> None:
+    query = {"processing_status": ["approved"], "search_term": "crispr"}
+    response = get_list_region(client, query)
+
+    anchor = csv_export_anchor(parse_html(response.content.decode()))
+    attrs = dict(anchor.attributes)
+    assert attrs.get("hx-swap-oob") == "true"
+    href = attrs.get("href") or ""
+    assert parse_qs(urlparse(href).query) == {
+        "processing_status": ["approved"],
+        "search_term": ["crispr"],
+    }
+
+
 def pill_elements(dom: Element) -> list[Element]:
     return [
         element

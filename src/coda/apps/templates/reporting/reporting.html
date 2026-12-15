@@ -20,6 +20,7 @@
 {% endpartialdef %}
 {% block page_actions %}
     {% partial list_link %}
+    {% include "fundingrequests/fundingrequest_list.html#export_link" %}
 {% endblock page_actions %}
 {% block content %}
     {% url 'reporting:stats_fundingrequests' as reporting_url %}

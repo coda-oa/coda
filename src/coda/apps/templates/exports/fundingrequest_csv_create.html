@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block page_title %}
+    Generate New CSV Export
+{% endblock page_title %}
+{% block content %}
+    {% comment %}
+        The page uses the shared filter rail: the same sidebar, chips, and htmx
+        region. Filters live in the URL. The export parameters card sits above
+        the filter card.
+    {% endcomment %}
+    {% include "exports/partials/fundingrequest_csv_create_panel.html" %}
+    <article class="csv-filter-card">
+        <h2>Export Filters</h2>
+        {% include "partials/filter_layout.html" %}
+    </article>
+    <div class="grid wizard-nav">
+        <a href="{% url 'exports:fundingrequests_csv_list' %}"
+           class="button danger text-center">Cancel</a>
+        <button type="submit"
+                id="csv-export-submit"
+                form="csv-export-form"
+                class="button primary">Generate CSV Export</button>
+    </div>
+{% endblock content %}

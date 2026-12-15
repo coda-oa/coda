@@ -3,10 +3,10 @@
     Funding Requests
 {% endblock page_title %}
 {% comment %}
-    The statistics link mirrors the reporting page's list_link: page_actions
-    sits outside the swapped region, so the region response re-renders the
-    anchor out of band (fundingrequest_filtered_list.html) to keep its href
-    tracking the filters.
+    The statistics and export links mirror the reporting page's list_link:
+    page_actions sits outside the swapped region, so the region response
+    re-renders each anchor out of band (fundingrequest_filtered_list.html)
+    to keep their hrefs tracking the filters.
 {% endcomment %}
 {% partialdef statistics_link %}
     <a href="{{ statistics_url }}"
@@ -15,11 +15,16 @@
        title="View statistics for the active filters"
        {% if statistics_link_oob %}hx-swap-oob="true"{% endif %}>Statistics</a>
 {% endpartialdef %}
+{% partialdef export_link %}
+    <a href="{{ csv_create_url }}"
+       id="csv-export-link"
+       class="button secondary"
+       title="Create a CSV export for the active filters"
+       {% if export_link_oob %}hx-swap-oob="true"{% endif %}>CSV Export</a>
+{% endpartialdef %}
 {% block page_actions %}
-    <a href="{% url "fundingrequests:create_wizard" %}"
-       class="button secondary">New Article</a>
-    <a href="{% url "fundingrequests:create_monograph" %}"
-       class="button secondary">New Monograph</a>
+    <a href="{% url "fundingrequests:create_wizard" %}" class="button">New Article</a>
+    <a href="{% url "fundingrequests:create_monograph" %}" class="button">New Monograph</a>
     <details class="dropdown m-0">
         <summary role="button" class="secondary">Import</summary>
         <ul>
@@ -35,7 +40,8 @@
         </ul>
     </details>
     {% partial statistics_link %}
+    {% partial export_link %}
 {% endblock page_actions %}
 {% block content %}
-    {% include "partials/filter_layout.html" with filter_toolbar_search_placeholder="Search requests by title, author, journal, publisher or ID" filter_toolbar_search_aria_label="Search requests by title, author, journal, publisher or ID" filter_toolbar_search_describedby="search-query-helper" filter_toolbar_helper_template="fundingrequests/partials/search_helper.html" filter_toolbar_extra_template="fundingrequests/forms/label_pills.html" filter_sidebar_template="fundingrequests/fundingrequest_filter_sidebar.html" filter_list_region_template="partials/entity_list_region.html" filter_region_url_name="fundingrequests:list_region" filter_list_id="fundingrequest-list" %}
+    {% include "partials/filter_layout.html" with filter_toolbar_search_placeholder="Search requests by title, author, journal, publisher or ID" filter_toolbar_search_aria_label="Search funding requests" filter_toolbar_search_describedby="search-query-helper" filter_toolbar_helper_template="fundingrequests/partials/search_helper.html" filter_toolbar_extra_template="fundingrequests/forms/label_pills.html" filter_sidebar_template="fundingrequests/fundingrequest_filter_sidebar.html" filter_list_region_template="partials/entity_list_region.html" filter_region_url_name="fundingrequests:list_region" filter_list_id="fundingrequest-list" %}
 {% endblock content %}

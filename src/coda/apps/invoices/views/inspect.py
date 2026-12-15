@@ -5,7 +5,7 @@ from typing import Any
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.mixins import LoginRequiredMixin
-from django.http import HttpRequest, HttpResponse
+from django.http import HttpRequest, HttpResponse, QueryDict
 from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.utils.functional import cached_property
@@ -49,19 +49,20 @@ _DATE_END_KEY = "date_end"
 
 
 def build_filter_summary(
-    request: HttpRequest,
+    params: QueryDict,
     contracts: Sequence[Contract],
     funding_sources: Iterable[FundingSource],
     *,
     date_range: DateRange | None,
     date_range_error: str | None,
 ) -> FilterSummary:
-    """One removable chip per active filter, in the sidebar's group order.
+    """Build one removable chip for each active filter, in sidebar group order.
 
-    Unknown ids (stale URLs) fall back to the raw value.
+    Unknown ids from stale URLs fall back to the raw value. ``params`` is the
+    filter state from this page's ``request.GET``.
     """
     chips = ChipBuilder(
-        request, list_url_name="invoices:list", region_url_name="invoices:list_region"
+        params, list_url_name="invoices:list", region_url_name="invoices:list_region"
     )
     chips.single("payment_status")
     chips.single(
@@ -141,7 +142,7 @@ class _InvoiceListBaseView(LoginRequiredMixin, EntityListView[InvoiceListItem]):
         date_errors = filter_form.errors.get("date_range")
         date_range_error = str(date_errors[0]) if date_errors else None
         summary = build_filter_summary(
-            self.request,
+            self.request.GET,
             ctx["contract_list"],
             ctx["funding_sources"],
             date_range=filter_form.cleaned_data.get("date_range"),

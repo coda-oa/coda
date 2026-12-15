@@ -1,5 +1,5 @@
 import uuid
-from collections.abc import Mapping
+from collections.abc import Collection, Mapping
 
 from coda.apps.exports.services.fundingrequest_csv.dtos import FundingRequestExportDto
 from coda.apps.fundingrequests.models import FundingRequest
@@ -332,7 +332,7 @@ def _map_funding_assignment_to_dto(assignment: FundingAssignment) -> FundingAssi
 
 def map_funding_request_to_export_dto(
     funding_request: FundingRequest,
-    funding_source: FundingSourceId | None = None,
+    funding_sources: Collection[FundingSourceId] = (),
     concept_ids: Mapping[uuid.UUID, str] | None = None,
 ) -> FundingRequestExportDto:
     funding_request_dto = map_funding_request_to_dto(funding_request, concept_ids)
@@ -346,7 +346,7 @@ def map_funding_request_to_export_dto(
             for pos in invoice.positions.all()
             if pos.publication_id == funding_request.publication_id
         ]
-        if not _has_funding_source(scoped_positions, funding_source):
+        if not _has_funding_source(scoped_positions, funding_sources):
             continue
         invoice_dtos.append(map_invoice_to_dto(invoice, funding_request, scoped_positions))
 
@@ -356,7 +356,9 @@ def map_funding_request_to_export_dto(
     )
 
 
-def _has_funding_source(positions: list[Position], funding_source: FundingSourceId | None) -> bool:
+def _has_funding_source(
+    positions: list[Position], funding_sources: Collection[FundingSourceId]
+) -> bool:
     """Invoice-level half of the two-stage funding-source filter.
 
     The query-level criterion (``InvoiceFundingSourceCriteria`` in
@@ -369,6 +371,10 @@ def _has_funding_source(positions: list[Position], funding_source: FundingSource
     the Q object cannot express, since it matches on any position row.
     Both halves are load-bearing; removing either changes results.
 
+    The selection is any-of: an invoice attaches when any selected funding
+    source appears on the request's own positions on it. An empty selection
+    keeps the gate open — the unfiltered path.
+
     Behavior is pinned by the shared-invoice filtering test in
     tests/exports/fundingrequest_csv/test_export_service.py (asserts the
     shared invoice appears under C but not under B, and not at all for A)
@@ -377,10 +383,11 @@ def _has_funding_source(positions: list[Position], funding_source: FundingSource
     layer admits B even though its position on the shared invoice is
     unfunded).
     """
-    if funding_source is None:
+    if not funding_sources:
         return True
+    selected = set(funding_sources)
     return any(
-        assignment.funding_source_id == funding_source
+        assignment.funding_source_id in selected
         for position in positions
         for assignment in position.funding_assignments.all()
     )

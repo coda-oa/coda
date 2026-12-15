@@ -1,6 +1,7 @@
 from django.urls import path
 
 from coda.apps.exports.views.fundingrequest_csv_views import (
+    fundingrequest_csv_create_region,
     fundingrequest_csv_detail_page,
     fundingrequest_csv_export_create_view,
     fundingrequest_csv_export_list_view,
@@ -21,6 +22,11 @@ urlpatterns = [
         "fundingrequests-csv/create/",
         view=fundingrequest_csv_export_create_view,
         name="fundingrequests_csv_create",
+    ),
+    path(
+        "fundingrequests-csv/create/region/",
+        view=fundingrequest_csv_create_region,
+        name="fundingrequests_csv_create_region",
     ),
     path(
         "fundingrequests-csv/<int:pk>/",

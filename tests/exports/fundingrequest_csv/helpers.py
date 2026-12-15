@@ -2,10 +2,9 @@ import uuid
 from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
-from typing import Any
 
 from coda.apps.contracts.mappers._domain import ContractDomainMapper
-from coda.apps.fundingrequests.fundingrequest_query import FundingRequestSearchParams
+from coda.apps.fundingrequests.fundingrequest_query import FundingRequestSearchParams, PaymentStatus
 from coda.apps.fundingrequests.models import FundingRequest
 from coda.apps.invoices import funding_source_repository
 from coda.apps.publications.models import (
@@ -13,17 +12,17 @@ from coda.apps.publications.models import (
     PublicationAttachedConcept,
     Vocabulary,
 )
-from coda.contexts.exports.dto.filters import ExportFiltersDto
 from coda.contexts.finance.services import invoice_service
 from coda.domain.author import InstitutionId
 from coda.domain.contract import ContractYear
 from coda.domain.date import DateRange
 from coda.domain.finance import invoice_positions
 from coda.domain.finance.costtypes import PublicationCostType
-from coda.domain.finance.invoice import CreditorId, Invoice
+from coda.domain.finance.invoice import CreditorId, FundingSourceId, Invoice
 from coda.domain.finance.invoice_positions import PublicationItem
 from coda.domain.finance.taxrate import TaxRate
-from coda.domain.money import Currency, DecimalSeparator, Money
+from coda.domain.fundingrequest.review import ReviewResult
+from coda.domain.money import Currency, Money
 from coda.domain.publication.publication import PublicationId
 from tests import domainfactory, modelfactory
 
@@ -31,25 +30,20 @@ from tests import domainfactory, modelfactory
 def _make_params(
     period_start: date,
     period_end: date,
-    **kwargs: Any,
+    *,
+    contract_id: int | None = None,
+    review_results: list[ReviewResult] | None = None,
+    payment_statuses: list[PaymentStatus] | None = None,
+    funding_source: FundingSourceId | None = None,
+    funding_sources: list[FundingSourceId] | None = None,
 ) -> FundingRequestSearchParams:
     return FundingRequestSearchParams(
         date_range=DateRange(period_start, period_end),
-        **kwargs,
-    )
-
-
-def _make_filters(
-    period_start: date,
-    period_end: date,
-    decimal_separator: DecimalSeparator | None = None,
-    **kwargs: Any,
-) -> ExportFiltersDto:
-    return ExportFiltersDto(
-        period_start=period_start,
-        period_end=period_end,
-        decimal_separator=decimal_separator,
-        **kwargs,
+        contract_id=contract_id,
+        review_results=review_results,
+        payment_statuses=payment_statuses,
+        funding_source=funding_source,
+        funding_sources=funding_sources,
     )
 
 

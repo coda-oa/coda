@@ -25,22 +25,23 @@
                 <h2 class="my-0">Export Info</h2>
             </header>
             <p>
-                <strong>Period:</strong> {{ export.filters.period_start }} to {{ export.filters.period_end }}
-            </p>
-            <p>
                 <strong>Number of records:</strong> {{ export.record_count }}
             </p>
             <div class="flex justify-between align-center">
-                <strong>Applied filters:</strong>
-                <a class="button secondary" href="{{ redo_url }}">Reuse Filters For New Export</a>
+                <h3>Applied filters:</h3>
+                <a class="button secondary" href="{{ reuse_url }}">Reuse Filters For New Export</a>
             </div>
-            <ul>
-                {% for filter in applied_filters %}
-                    <li>
-                        <strong>{{ filter.label }}</strong>: {{ filter.value }}
-                    </li>
-                {% endfor %}
-            </ul>
+            {% comment %}
+                Show the stored filters as key/value rows. The title is not stored,
+                so it does not appear here.
+            {% endcomment %}
+            {% if applied_filters %}
+                <ul class="undecorated">
+                    {% for label, value in applied_filters %}
+                        <li><strong>{{ label }}:</strong> {{ value }}</li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
         </article>
         {% if content_missing %}
             <article class="warning-box">

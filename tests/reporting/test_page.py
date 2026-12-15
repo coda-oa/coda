@@ -8,7 +8,7 @@ from urllib.parse import parse_qs, urlparse
 
 import pytest
 from django.test import Client
-from django.test.html import parse_html
+from django.test.html import Element, parse_html
 from django.urls import reverse
 from django.utils import timezone
 
@@ -1003,6 +1003,73 @@ def test__reporting_page__list_link__carries_no_statistics_state(client: Client)
     params = parse_qs(urlparse(url).query)
     assert "tab" not in params
     assert "compare" not in params
+    assert "resolution" not in params
+
+
+def export_link(dom: Element) -> Element:
+    return next(
+        el for el in walk(dom) if el.name == "a" and _attrs(el).get("id") == "csv-export-link"
+    )
+
+
+@pytest.mark.django_db
+@pytest.mark.usefixtures("logged_in")
+def test__reporting_page__export_link__carries_filters_without_display_state(
+    client: Client,
+) -> None:
+    """The CSV export bridge carries the page's filters and none of its own
+    display state (tab, compare, resolution, pagination, sort)."""
+    seed()
+    response = goto(
+        client,
+        search_term="Funded",
+        page="2",
+        sort_by="alphabetical",
+        compare="1",
+        compare_start_date="2025-01-01",
+        compare_end_date="2025-12-31",
+        resolution="monthly",
+        tab="venues",
+    )
+
+    href = (_attrs(export_link(parse_html(response.content.decode()))) or {}).get("href") or ""
+    assert urlparse(href).path == reverse("exports:fundingrequests_csv_create")
+    params = query_params(href)
+    assert params["search_term"] == ["Funded"]
+    assert params["start_date"] == [PERIOD["start_date"]]
+    assert params["end_date"] == [PERIOD["end_date"]]
+    for key in (
+        "page",
+        "sort_by",
+        "tab",
+        "compare",
+        "compare_start_date",
+        "compare_end_date",
+        "resolution",
+    ):
+        assert key not in params
+
+
+@pytest.mark.django_db
+@pytest.mark.usefixtures("logged_in")
+def test__reporting_region__re_renders_export_link_oob_with_current_filters(
+    client: Client,
+) -> None:
+    """The export link sits outside the swapped region; the region response
+    refreshes its href out of band so it tracks the filters."""
+    seed()
+    region = client.get(
+        reverse("reporting:stats_fundingrequests_region"),
+        data={**PERIOD, "search_term": "Funded", "tab": "venues", "resolution": "monthly"},
+        headers={"hx-request": "true"},
+    )
+
+    attrs = _attrs(export_link(parse_html(region.content.decode()))) or {}
+    assert attrs.get("hx-swap-oob") == "true"
+    params = query_params(attrs.get("href") or "")
+    assert params["search_term"] == ["Funded"]
+    assert params["start_date"] == [PERIOD["start_date"]]
+    assert "tab" not in params
     assert "resolution" not in params
 
 
