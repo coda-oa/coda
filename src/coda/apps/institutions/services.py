@@ -114,13 +114,13 @@ def _process_properties_and_relationships(
         row = df.row(i, named=True)
 
         _apply_affiliation(institution, row)
-        _apply_parent_relationship(institution, row, internal_id_lookup, result)
+        had_parent_errors = _apply_parent_relationship(institution, row, internal_id_lookup, result)
 
         had_errors = _collect_identifier_operations(
             result, link_types, institution, row, links_to_delete, links_to_create
         )
 
-        if had_errors:
+        if had_parent_errors or had_errors:
             result.partially_imported += 1
         else:
             result.fully_imported += 1
@@ -218,27 +218,40 @@ def _apply_parent_relationship(
     row: dict[str, Any],
     internal_id_lookup: dict[str, Institution],
     result: ImportResult,
-) -> None:
-    """Set institution's parent based on parent internal_id in CSV."""
+) -> bool:
+    """Set institution's parent based on parent internal_id in CSV.
+
+    Returns True when the relationship could not be applied.
+    """
     parent_value = row.get("parent")
     if not parent_value:
-        return
+        return False
 
     parent_id = str(parent_value).strip()
     if not parent_id:
-        return
+        return False
 
     parent = internal_id_lookup.get(parent_id)
-    if parent:
-        if parent.pk == institution.pk or parent.is_descendant_of(institution):
-            result.errors.append(
-                ImportError(
-                    institution_name=institution.name,
-                    message="Cannot set parent: it would create a cycle in the institution hierarchy.",
-                )
+    if not parent:
+        result.errors.append(
+            ImportError(
+                institution_name=institution.name,
+                message=f"Cannot set parent: institution with internal_id '{parent_id}' not found.",
             )
-            return
-        institution.set_parent(parent)
+        )
+        return True
+
+    if parent.pk == institution.pk or parent.is_descendant_of(institution):
+        result.errors.append(
+            ImportError(
+                institution_name=institution.name,
+                message="Cannot set parent: it would create a cycle in the institution hierarchy.",
+            )
+        )
+        return True
+
+    institution.set_parent(parent)
+    return False
 
 
 def _collect_identifier_operations(
