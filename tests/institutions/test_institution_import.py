@@ -432,6 +432,29 @@ def test__parent_and_child_both_archived__import__succeeds() -> None:
 
 
 @pytest.mark.django_db
+def test__csv_with_unknown_parent_internal_id__import__produces_error() -> None:
+    """Given: CSV references a parent internal_id that does not exist
+    When: Import is attempted
+    Then: An error is reported, the institution is imported without a parent,
+    and it is counted as partially imported"""
+    csv_data = StringIO(
+        "internal_id;name;parent;usableAffiliation;archived;ROR;ISNI;Ringgold\n"
+        "inst_fff;Fakultät für Fehlersuche;inst_NEVEREXIST;true;false;;;"
+    )
+    result = services.import_from_file(csv_data)
+
+    institution = Institution.objects.get(internal_id="inst_fff")
+    assert institution.parent is None
+    assert result.total == 1
+    assert result.fully_imported == 0
+    assert result.partially_imported == 1
+    assert len(result.errors) == 1
+    assert result.errors[0].institution_name == "Fakultät für Fehlersuche"
+    assert "inst_NEVEREXIST" in result.errors[0].message
+    assert "not found" in result.errors[0].message.lower()
+
+
+@pytest.mark.django_db
 def test__csv_with_cyclic_parent_relationship__import__produces_error() -> None:
     """Given: An existing institution is given a parent that is one of its own descendants
     When: Import is attempted
