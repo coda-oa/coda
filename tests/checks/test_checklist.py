@@ -16,6 +16,8 @@ FUNDING_REQUEST_ID = FundingRequestId(1)
 
 
 class CheckSpy:
+    expensive = False
+
     @classmethod
     def successful(cls, name: str, description: str) -> "CheckSpy":
         return cls(name, description, CheckSuccessful(data={}))

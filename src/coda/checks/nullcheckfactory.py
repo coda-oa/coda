@@ -8,6 +8,7 @@ from coda.domain.publication import PublicationKind
 
 class NullCheck:
     params: dict[str, Any] = {}
+    expensive = False
 
     @property
     def name(self) -> str:

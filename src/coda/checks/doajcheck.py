@@ -21,6 +21,7 @@ IssnProvider = Callable[[JournalId], Issn]
 
 class DoajCheck:
     params: dict[str, Any] = {}
+    expensive = True
 
     def __init__(
         self, doaj_api: DoajApi = doaj, get_issn: IssnProvider = services.eissn_for

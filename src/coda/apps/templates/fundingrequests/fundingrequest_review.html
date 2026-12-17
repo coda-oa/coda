@@ -1,11 +1,10 @@
 {% extends "base.html" %}
 {% block page_title %}Review{% endblock page_title %}
 {% block content %}
-    <div class="my-2">
-        <h2>Checks</h2>
-        {% include "fundingrequests/partials/checkrun.html" %}
-    </div>
     <article>
+        <header>
+            <h2 class="my-0">Funding Decision</h2>
+        </header>
         <form method="post">
             {% csrf_token %}
             <label for="{{ form.decided_funding_amount.id_for_label }}">Decided funding amount</label>
@@ -19,7 +18,7 @@
             {% if form.decided_funding_currency.errors %}
                 <small class="mt-1">{{ form.decided_funding_currency.errors.0 }}</small>
             {% endif %}
-            <label for="{{ form.reviewer_remarks.id_for_label }}" class="my-2">
+            <label for="{{ form.reviewer_remarks.id_for_label }}">
                 Reviewer Remarks
                 {{ form.reviewer_remarks }}
             </label>
@@ -29,24 +28,30 @@
             {% if form.action.errors %}
                 <small class="mt-1">{{ form.action.errors.0 }}</small>
             {% endif %}
-            <div class="grid my-2">
+            <div class="grid">
                 {% if fundingrequest.is_open %}
                     <button class="success" type="submit" name="action" value="approved">Approve</button>
                     <button class="secondary" type="submit" name="action" value="closed">Close</button>
                     <button class="fundingrequest-waive-button"
                             type="submit"
                             name="action"
-                            value="waived">Costs waived</button>
+                            value="waived">Costs waived
+                    </button>
                     <button class="danger" type="submit" name="action" value="rejected">Reject</button>
                     <button class="secondary outline"
                             type="submit"
                             name="action"
-                            value="return">Save and return</button>
+                            value="return">Save and return
+                    </button>
                 {% else %}
                     <button type="submit" name="action" value="open">Open</button>
                     <button class="secondary" type="submit" name="action" value="return">Save and return</button>
                 {% endif %}
             </div>
         </form>
+        <footer>
+            {% include "fundingrequests/partials/checks_section.html" with funding_request_id=fundingrequest.id %}
+
+        </footer>
     </article>
 {% endblock content %}

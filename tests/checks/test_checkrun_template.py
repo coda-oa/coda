@@ -21,6 +21,7 @@ class CheckStub:
     name: str = "Blocklist Check"
     description: str = "Check if a publisher or journal is on the blocklist."
     params: dict[str, Any] = field(default_factory=dict)
+    expensive: bool = False
 
     def __call__(self, fundingrequest: FundingRequest[TPublication]) -> CheckResult:
         raise NotImplementedError

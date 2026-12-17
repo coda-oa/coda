@@ -6,6 +6,7 @@ from coda.apps.fundingrequests.forms import (
     include_inactive_contracts,
 )
 from coda.apps.fundingrequests.views import review
+from coda.apps.fundingrequests.views.checks import run_checks
 from coda.apps.fundingrequests.views.detailview import fundingrequest_detail
 from coda.apps.fundingrequests.views.doi_preview import (
     DOIImportInputView,
@@ -144,6 +145,7 @@ urlpatterns = [
     ),
     path("<int:pk>/", fundingrequest_detail, name="detail"),
     path("review/<int:pk>/", review.review_view, name="review"),
+    path("run-checks/<int:pk>/", run_checks, name="run_checks"),
     path("create/wizard/", ArticleRequestWizard.as_view(), name="create_wizard"),
     path("create/monograph/", MonographRequestWizard.as_view(), name="create_monograph"),
     path(

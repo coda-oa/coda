@@ -24,6 +24,7 @@ class CheckStub:
     name: str = "Some check"
     description: str = "Some description"
     params: dict[str, Any] = field(default_factory=dict)
+    expensive: bool = False
 
     @classmethod
     def successful(cls) -> "CheckStub":

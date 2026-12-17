@@ -7,6 +7,7 @@ from coda.domain.money import Currency, CurrencyExchange, Money
 
 class CostLimitCheck:
     name = "Cost limit check"
+    expensive = False
 
     def __init__(
         self, converter: CurrencyExchange, *, limit: Money = Money(0, Currency.EUR)

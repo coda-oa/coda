@@ -189,6 +189,10 @@ span.icon-tooltip[data-tooltip] {
   --icon-url: url("../assets/article.svg");
 }
 
+.icon-refresh {
+  --icon-url: url("../assets/refresh.svg");
+}
+
 .striped li.odd>label,
 .striped li.odd>p {
   background-color: var(--pico-table-row-stripped-background-color);

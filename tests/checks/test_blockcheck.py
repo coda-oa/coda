@@ -25,6 +25,20 @@ def test__fundingrequest_for_article_in_blocked_journal__fails_blockcheck() -> N
 
 
 @pytest.mark.django_db
+def test__fundingrequest_for_article_with_blocked_journal_and_publisher__fails_blockcheck() -> None:
+    journal = blocked_journal()
+    BlockList.objects.get().block_publisher(journal.publisher)
+    fundingrequest = fundingrequest_for_article(journal)
+
+    sut = BlockCheck()
+    result = sut(fundingrequest)
+
+    assert isinstance(result, CheckFailed)
+    assert f'Journal "{journal.title}" is on the blocklist' in result.message
+    assert f"Publisher {journal.publisher.name} is on the blocklist" in result.message
+
+
+@pytest.mark.django_db
 def test__fundingrequest_for_article_for_blocked_publisher__fails_blockcheck() -> None:
     journal = journal_of_blocked_publisher()
     fundingrequest = fundingrequest_for_article(journal)
