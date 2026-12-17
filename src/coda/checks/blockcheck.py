@@ -20,28 +20,33 @@ class BlockCheck:
 
     def __call__(self, fundingrequest: FundingRequest[TPublication]) -> CheckResult:
         blocklist = BlockList.objects.get()
-        if isinstance(fundingrequest.publication, Publication):
-            journal = Journal.objects.get(pk=fundingrequest.publication.journal)
+        publication = fundingrequest.publication
+        if isinstance(publication, Publication):
+            journal = Journal.objects.get(pk=publication.journal)
             publisher = journal.publisher
 
+            results: list[CheckFailed | CheckWarning] = []
             blocked_journal = blocklist.get_blocked_journal(journal)
             if blocked_journal:
                 if blocked_journal.needs_review():
-                    return self.journal_blocked_warning(journal)
+                    results.append(self.journal_blocked_warning(journal))
+                else:
+                    results.append(self.journal_blocked_result(journal))
 
-                return self.journal_blocked_result(journal)
+            if blocklist.is_publisher_blocked(publisher):
+                results.append(self.publisher_blocked_result(publisher))
 
-            publisher_blocked = blocklist.is_publisher_blocked(publisher)
-            if publisher_blocked:
-                return self.publisher_blocked_result(publisher)
+            if not results:
+                return CheckSuccessful(message="Journal and publisher are not on the blocklist")
 
-            return CheckSuccessful(message="Journal and publisher are not on the blocklist")
+            message = ". ".join(result.message for result in results)
+            if any(isinstance(result, CheckFailed) for result in results):
+                return CheckFailed(message=message)
+            return CheckWarning(message=message)
 
-        elif isinstance(fundingrequest.publication, Monograph):
-            publisher_id = fundingrequest.publication.publisher
-            publisher = Publisher.objects.get(pk=publisher_id)
-            publisher_blocked = blocklist.is_publisher_blocked(publisher)
-            if publisher_blocked:
+        elif isinstance(publication, Monograph):
+            publisher = Publisher.objects.get(pk=publication.publisher)
+            if blocklist.is_publisher_blocked(publisher):
                 return self.publisher_blocked_result(publisher)
 
             return CheckSuccessful(message="Monograph publisher is not on the blocklist")
