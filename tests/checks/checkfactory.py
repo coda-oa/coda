@@ -6,6 +6,7 @@ from coda.domain.publication import Monograph, Publication
 
 class DummyCheck:
     params: dict[str, str] = {}
+    expensive = False
 
     @property
     def name(self) -> str:

@@ -8,6 +8,7 @@ from coda.domain.publication import Monograph, Publication
 
 class BlockCheck:
     params: dict[str, str | int] = {}
+    expensive = False
 
     @property
     def name(self) -> str:

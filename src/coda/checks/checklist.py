@@ -84,6 +84,7 @@ class ChecklistRun:
 
 class Check(Protocol):
     params: dict[str, Any]
+    expensive: bool
 
     @property
     def name(self) -> str: ...
