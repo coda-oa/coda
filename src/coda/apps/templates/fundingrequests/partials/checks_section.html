@@ -1,0 +1,13 @@
+<header class="flex justify-between align-center">
+    <h3>Checks</h3>
+    <button type="button"
+            class="undecorated fundingrequest__checks-refresh"
+            aria-label="Refresh"
+            data-tooltip="Refresh"
+            hx-post="{% url 'fundingrequests:run_checks' pk=funding_request_id %}"
+            hx-target="#fundingrequest-checks"
+            hx-swap="innerHTML">
+        <span class="icon icon-refresh" aria-hidden="true"></span>
+    </button>
+</header>
+<div id="fundingrequest-checks">{% include "fundingrequests/partials/checkrun.html" %}</div>

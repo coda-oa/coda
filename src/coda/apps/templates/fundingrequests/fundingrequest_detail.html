@@ -41,11 +41,8 @@
                 {% endif %}
             </h2>
             <hr>
-            {% if checks %}
-                <h3>Checks</h3>
-                {% include "fundingrequests/partials/checkrun.html" %}
-                <hr>
-            {% endif %}
+            {% include "fundingrequests/partials/checks_section.html" with funding_request_id=funding_request.id %}
+            <hr>
             <div class="mb-2">
                 <h3>Decided Funding Amount</h3>
                 <p class="text danger">
