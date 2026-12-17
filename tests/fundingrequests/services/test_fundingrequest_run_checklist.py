@@ -4,11 +4,12 @@ from typing import Any, cast
 import pytest
 
 from coda.apps.contracts import repository as contract_repository
-from coda.contexts.fundingrequest.services import checks, fundingrequests
-from coda.contexts.fundingrequest.dto.commands import UpdatePublicationMetadataCommand
+from coda.apps.fundingrequests import repository as fundingrequest_repository
 from coda.apps.publications.dto import ContractYearDto, PublicationDto
 from coda.checks.checkfactory import CheckFactoryImpl
 from coda.checks.checklist import CheckResult, CheckRun, CheckSuccessful
+from coda.contexts.fundingrequest.dto.commands import UpdatePublicationMetadataCommand
+from coda.contexts.fundingrequest.services import checks, fundingrequests
 from coda.domain.fundingrequest import FundingRequest, FundingRequestId, TPublication
 from coda.domain.publication import Monograph, Publication
 from coda.domain.publication.publication import JournalId
@@ -21,6 +22,7 @@ from tests.publications.test_publication_repository import assert_publication_eq
 class PublicationCheckSpy:
     name = "Publication type check"
     params: dict[str, Any] = {}
+    expensive = False
 
     fundingrequest: FundingRequest[Any]
 
@@ -37,6 +39,7 @@ class PublicationCheckSpy:
 class MonographCheckSpy:
     name = "Monograph check"
     params: dict[str, Any] = {}
+    expensive = False
 
     @property
     def description(self) -> str:
@@ -85,7 +88,9 @@ def test__creating_fundingrequest__runs_checks() -> None:
         builder.creation_dto(), checkfactory=checkfactory
     )
 
-    checkruns = checks.get_checkrun(new_id, checkfactory=checkfactory)
+    checkruns = checks.get_checkrun(
+        fundingrequest_repository.get_by_id(new_id), checkfactory=checkfactory
+    )
     assert checkruns is not None
 
     checkruns_casted = cast(list[CheckRun], list(checkruns))

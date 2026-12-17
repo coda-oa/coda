@@ -167,7 +167,7 @@ def test__import_fundingrequest__does_not_run_checks(request_variant: RequestVar
     assert fundingrequest is not None
 
     id = cast(FundingRequestId, fundingrequest.id)
-    checkrun = get_checkrun(id)
+    checkrun = get_checkrun(fundingrequest_repository.get_by_id(id))
     assert checkrun is None
 
 

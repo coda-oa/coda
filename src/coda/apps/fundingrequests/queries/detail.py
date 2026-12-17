@@ -12,7 +12,7 @@ from typing import Any
 from coda.apps.authors.models import Author as AuthorModel
 from coda.apps.contracts.mappers import ContractDomainMapper
 from coda.apps.fundingrequests.forms import ChooseLabelForm
-from coda.apps.fundingrequests.mappers import FundingRequestDetailMapper
+from coda.apps.fundingrequests.mappers import FundingRequestDetailMapper, FundingRequestDomainMapper
 from coda.apps.fundingrequests.models import FundingRequest as FundingRequestModel
 from coda.apps.institutions.models import Institution
 from coda.apps.publications.services import publications as publication_service
@@ -54,8 +54,9 @@ def get_detail_context(fr_id: FundingRequestId) -> dict[str, Any]:
     )
     payment_details = PaymentDetailMapper.map(payment_status, fr_model.request_id)
 
+    funding_request = FundingRequestDomainMapper.map(fr_model)
     detail = FundingRequestDetailMapper.map(fr_model, affiliation_names, payment_details)
-    checkrun = checks_service.get_checkrun(FundingRequestId(detail.id))
+    checkrun = checks_service.get_checkrun(funding_request)
 
     return {
         "funding_request": detail,

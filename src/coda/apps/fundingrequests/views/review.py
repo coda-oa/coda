@@ -33,9 +33,10 @@ class ReviewView(LoginRequiredMixin, FormView[ReviewForm]):
         return reverse("fundingrequests:detail", kwargs={"pk": self.kwargs["pk"]})
 
     def get_context_data(self, **kwargs: Any) -> dict[str, Any]:
+        fundingrequest = self._fundingrequest()
         return super().get_context_data(**kwargs) | {
-            "fundingrequest": self._fundingrequest(),
-            "checks": checks.get_checkrun(self._fid()),
+            "fundingrequest": fundingrequest,
+            "checks": checks.get_checkrun(fundingrequest),
         }
 
     def _fid(self) -> FundingRequestId:
